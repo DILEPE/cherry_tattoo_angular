@@ -205,6 +205,9 @@ export class AppointmentRescheduleDialogComponent {
     this.api.patchReschedule(a.id, dt, detailApi).subscribe({
       next: () => {
         this.saving.set(false);
+        this.toast.success(
+          `Cita reprogramada · ${formatDatetimeCompactEs(dt)}`,
+        );
         this.toast.success(`Cita reprogramada · ${formatDatetimeCompactEs(dt)}`);
         this.apptStore.invalidate();
         this.close();
