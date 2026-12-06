@@ -40,8 +40,8 @@ function appointmentLocalDateIso(appt: Appointment): string | null {
   return localDateIso(d);
 }
 
-function isFinalized(appt: Appointment): boolean {
-  return (appt.statusLabel || '').trim().toLowerCase() === 'finalizada';
+function countsOnDailyReport(appt: Appointment): boolean {
+  return appt.status !== 'cancelada';
 }
 
 function placementLabel(
@@ -111,8 +111,8 @@ export function buildWorkTypeSummary(
 }
 
 /**
- * Resume el trabajo finalizado de un día: conteo por tipo de agenda
- * y, para colocaciones, desglose por tipo de perforación (Helix, Lóbulo, …).
+ * Resume el trabajo de un día (sin canceladas): conteo por tipo de agenda
+ * y, para colocaciones, desglose por tipo de perforación (Helix, Forward, …).
  */
 export function buildDailyWorkReport(
   items: readonly Appointment[],
@@ -120,7 +120,7 @@ export function buildDailyWorkReport(
   dateIso: string = localDateIso(),
 ): DailyWorkReport {
   const dayItems = items.filter(
-    (row) => isFinalized(row) && appointmentLocalDateIso(row) === dateIso,
+    (row) => countsOnDailyReport(row) && appointmentLocalDateIso(row) === dateIso,
   );
   const summary = buildWorkTypeSummary(dayItems, piercingLabels);
   return { dateIso, ...summary };

@@ -18,8 +18,9 @@ import { DailyWorkReport } from '../../models/daily-work-report.util';
       (closed)="closed.emit()"
     >
       <p class="report-daily__intro">
-        Citas <strong>finalizadas</strong> del
-        <strong>{{ reportDate() | dateEs }}</strong>.
+        Citas del
+        <strong>{{ reportDate() | dateEs }}</strong>,
+        sin las canceladas. Abajo está el conteo de limpiezas, cambios y cada piercing.
       </p>
 
       <div class="report-daily__total" aria-live="polite">
@@ -29,7 +30,7 @@ import { DailyWorkReport } from '../../models/daily-work-report.util';
 
       @if (report().total === 0) {
         <p class="empty-state report-daily__empty">
-          No hay citas finalizadas para hoy.
+          No hay citas de ese día.
         </p>
       } @else {
         <section class="report-daily__section" aria-labelledby="daily-kind-title">

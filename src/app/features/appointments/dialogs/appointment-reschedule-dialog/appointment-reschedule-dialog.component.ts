@@ -36,6 +36,7 @@ import { durationSlotsForRow } from '../../models/agenda-slots.mapper';
 import {
   appendAgendaSlotsMarker,
   stripAgendaSlotsMarker,
+  stripPendingRescheduleMarker,
 } from '../../models/booking.mapper';
 import { reprogramDisabledForRow } from '../../models/appointment-policy';
 import { resolveAppointmentModalId } from '../appointment-modal.util';
@@ -146,7 +147,7 @@ export class AppointmentRescheduleDialogComponent {
     this.preferredDurSlots = dur;
     const end = appointmentBlockEndSlot(slot, dur, this.slotOptions);
     this.form.patchValue({
-      detail: stripAgendaSlotsMarker(a.detail),
+      detail: stripPendingRescheduleMarker(stripAgendaSlotsMarker(a.detail)),
       date: this.toInputDate(useDate),
       slot: this.slotOptions.includes(slot) ? slot : this.slotOptions[0],
       endSlot: end,
@@ -197,16 +198,14 @@ export class AppointmentRescheduleDialogComponent {
     const dt = combineAppointmentDatetime(d, slot);
     const dur = durationSlotsFromStartEnd(slot, endSlot, this.slotOptions);
     const detailApi = appendAgendaSlotsMarker(
-      detail.trim() || stripAgendaSlotsMarker(a.detail),
+      stripPendingRescheduleMarker(detail.trim() || stripAgendaSlotsMarker(a.detail)),
       dur,
     );
     this.saving.set(true);
     this.api.patchReschedule(a.id, dt, detailApi).subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.success(
-          `Cita reprogramada · #${a.id} · ${formatDatetimeCompactEs(dt)}`,
-        );
+        this.toast.success(`Cita reprogramada · ${formatDatetimeCompactEs(dt)}`);
         this.apptStore.invalidate();
         this.close();
       },

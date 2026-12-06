@@ -5,7 +5,7 @@ const LABEL_DESIGN = /descripci[oó]n\s+del\s+dise[nñ]o\s*:/i;
 const LABEL_OBS = /observaciones\s*:/i;
 
 export function appointmentDetailPlainBody(detailFull: string): string {
-  let core = (detailFull || '').trim();
+  let core = stripPendingRescheduleMarker(detailFull || '');
   const m = AGENDA_SLOTS_PATTERN.exec(core);
   if (m) core = core.slice(0, m.index).trim();
   const tm = LEADING_TAG.exec(core);
@@ -54,8 +54,11 @@ export function splitDesignObsPlain(core: string): { design: string; observation
 import { Appointment } from './appointment.model';
 import {
   appendAgendaSlotsMarker,
+  hasPendingReschedule,
   inferWorkKindFromAppointment,
   serviceAndDetailForWorkKind,
+  stripPendingRescheduleMarker,
+  withPendingReschedule,
 } from './booking.mapper';
 import { durationSlotsForRow } from './agenda-slots.mapper';
 import {
@@ -87,7 +90,10 @@ export function rebuildDetailForPatch(
   const wk = inferWorkKindFromAppointment(appt);
   const merged = mergeDesignObsPlain(design, observations);
   const { detail } = serviceAndDetailForWorkKind(wk, merged);
-  return appendAgendaSlotsMarker(detail, slots);
+  return withPendingReschedule(
+    appendAgendaSlotsMarker(detail, slots),
+    hasPendingReschedule(appt.detail),
+  );
 }
 
 export function formatAppointmentCreatedAtDisplay(raw: string | null | undefined): string {
