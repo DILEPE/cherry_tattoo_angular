@@ -112,6 +112,12 @@
   }
 }
 
+body.modal-open {
+  position: fixed;
+  width: 100%;
+  overflow: hidden;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

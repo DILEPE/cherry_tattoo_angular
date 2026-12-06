@@ -43,7 +43,9 @@ import {
 import { durationSlotsForRow } from '../../models/agenda-slots.mapper';
 import {
   appointmentRequiresContract,
+  hasPendingReschedule,
   inferWorkKindFromAppointment,
+  withPendingReschedule,
   workKindToAssigneeRole,
 } from '../../models/booking.mapper';
 import { resolveAppointmentPiercingPlacementLabel } from '../../models/piercing-type-catalog';
@@ -241,6 +243,14 @@ import { catchError, of, switchMap } from 'rxjs';
               <div class="ap-ficha-service__footer-actions">
                 <app-button
                   variant="ghost"
+                  [loading]="pendingSaving()"
+                  [disabled]="pendingMarkDisabled()"
+                  (clicked)="togglePendingReschedule()"
+                >
+                  {{ pendingReschedule() ? 'Quitar pendiente' : 'Pendiente de reprogramar' }}
+                </app-button>
+                <app-button
+                  variant="ghost"
                   [disabled]="reprogramDisabled()"
                   (clicked)="openReschedule()"
                 >
@@ -318,6 +328,7 @@ export class AppointmentFocusDialogComponent {
   readonly totalValue = signal(0);
   readonly isPriority = signal(false);
   readonly saving = signal(false);
+  readonly pendingSaving = signal(false);
   private readonly fetchedPiercingLabels = signal<Record<number, string>>({});
 
   private seededForId: number | null = null;
@@ -450,6 +461,14 @@ export class AppointmentFocusDialogComponent {
   readonly reprogramDisabled = computed(() => {
     const a = this.appt();
     return !a || reprogramDisabledForRow(a);
+  });
+
+  readonly pendingReschedule = computed(() => hasPendingReschedule(this.appt()?.detail));
+
+  readonly pendingMarkDisabled = computed(() => {
+    const a = this.appt();
+    if (!a || this.pendingSaving()) return true;
+    return a.status === 'cancelada' || a.status === 'finalizada';
   });
 
   readonly canCancel = computed(() => {
@@ -697,6 +716,29 @@ export class AppointmentFocusDialogComponent {
           this.toast.error(err instanceof Error ? err.message : apiErrorMessage(err));
         },
       });
+  }
+
+  togglePendingReschedule(): void {
+    const a = this.appt();
+    if (!a || this.pendingMarkDisabled()) return;
+    const next = !hasPendingReschedule(a.detail);
+    const detail = withPendingReschedule(a.detail, next);
+    this.pendingSaving.set(true);
+    this.api.patchMeta(a.id, { isPriority: a.isPriority, detail }).subscribe({
+      next: () => {
+        this.pendingSaving.set(false);
+        this.toast.success(
+          next
+            ? 'Quedó pendiente de reprogramar. En el calendario se ve amarilla.'
+            : 'Se quitó la marca de pendiente.',
+        );
+        this.reloadAppointment(a.id);
+      },
+      error: (err) => {
+        this.pendingSaving.set(false);
+        this.toast.error(err instanceof Error ? err.message : apiErrorMessage(err));
+      },
+    });
   }
 
   openReschedule(): void {
