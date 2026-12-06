@@ -9,6 +9,7 @@ import {
   DayKey,
 } from './calendar.model';
 import { serviceToBadgeVariant } from './appointment.mapper';
+import { hasPendingReschedule } from './booking.mapper';
 
 export function dayKeyFromDate(d: Date): DayKey {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -89,7 +90,7 @@ export function clientPillKind(
 ): ClientPillKind {
   const st = appt.status;
   if (st === 'cancelada') return 'cancelada';
-  if (st === 'reprogramada') return 'reprogramada';
+  if (st !== 'finalizada' && hasPendingReschedule(appt.detail)) return 'reprogramada';
   if (appt.isPriority) return 'priority';
   const key = clientHistoryKey(appt);
   if ((countsByClient.get(key) ?? 0) > 1) return 'returning';
@@ -110,13 +111,17 @@ export function calendarMonthCompactLabel(total: number): string {
   return n.toLocaleString('es-CO').replace(/,/g, '.');
 }
 
-/** Nombre corto para celdas: nombre + un solo apellido (evita nombres largos). */
-export function calendarCellCustomerLabel(fullName: string, maxLen = 22): string {
+/**
+ * Nombre corto para celdas.
+ * Con 3 o más palabras se omite el segundo nombre y se dejan los apellidos,
+ * para no juntar clientes distintos que comparten los dos primeros nombres.
+ */
+export function calendarCellCustomerLabel(fullName: string, maxLen = 28): string {
   const nm = (fullName || '').trim() || '—';
   if (nm === '—') return nm;
   const parts = nm.split(/\s+/).filter(Boolean);
   const short =
-    parts.length <= 1 ? parts[0] || '—' : `${parts[0]} ${parts[1]}`;
+    parts.length <= 2 ? parts.join(' ') : `${parts[0]} ${parts.slice(2).join(' ')}`;
   if (short.length <= maxLen) return short;
   return `${short.slice(0, Math.max(1, maxLen - 1))}…`;
 }
@@ -149,7 +154,7 @@ export function toCalendarSlotView(
   const hm = appointmentTimeHm(appt.appointmentDateRaw ?? appt.appointmentDate);
   const timeLabel = formatHmAsAmPm(hm);
   const customerFull = appt.customerName;
-  const customerShort = calendarCellCustomerLabel(customerFull, 22);
+  const customerShort = calendarCellCustomerLabel(customerFull);
   const artist =
     appt.assignedLabel !== '—' ? appt.assignedLabel.split(' (@')[0] : 'Sin asignar';
   const staffPart = artist !== 'Sin asignar' ? ` · ${appt.assignedLabel}` : '';

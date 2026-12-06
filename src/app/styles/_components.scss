@@ -112,6 +112,12 @@
   }
 }
 
+body.modal-open {
+  position: fixed;
+  width: 100%;
+  overflow: hidden;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1199,6 +1205,27 @@
 }
 
 .ap-ficha-service__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ap-ficha-reprogram-choice {
+  margin: 0.45rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.ap-ficha-reprogram-choice__text {
+  margin: 0 0 0.55rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.ap-ficha-reprogram-choice__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;

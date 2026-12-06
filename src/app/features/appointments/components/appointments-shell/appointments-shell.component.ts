@@ -39,10 +39,8 @@ import {
     <div class="appt-shell-header">
       <app-appointments-view-toolbar />
       <div class="appt-shell-header__actions">
-        @if (store.viewMode() === 'list') {
-          <app-button variant="ghost" (clicked)="openDailyReport()">Reporte diario</app-button>
-        }
         @if (canSearch()) {
+          <app-button variant="ghost" (clicked)="openDailyReport()">Reporte diario</app-button>
           <app-button variant="ghost" (clicked)="openSearch()">Buscar cita</app-button>
         }
         @if (canBook()) {
@@ -114,7 +112,7 @@ export class AppointmentsShellComponent {
   openDailyReport(): void {
     this.dailyReport.set(
       buildDailyWorkReport(
-        this.store.filteredItems(),
+        this.store.items(),
         this.store.piercingTypeLabels(),
         localDateIso(),
       ),

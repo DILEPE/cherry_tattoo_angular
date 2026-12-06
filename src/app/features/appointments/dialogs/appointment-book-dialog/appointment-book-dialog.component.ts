@@ -638,6 +638,7 @@ export class AppointmentBookDialogComponent {
         ),
       );
       this.cdr.markForCheck();
+      document.querySelector('.modal-container')?.scrollTo({ top: 0 });
       return;
     }
     this.validationSummary.set([]);
@@ -747,11 +748,11 @@ export class AppointmentBookDialogComponent {
     this.api.create(payload).subscribe({
       next: (res) => {
         this.saving.set(false);
-        this.apptStore.invalidate();
         const newId = Number(res?.id ?? 0);
         if (this.isExpress() && newId > 0 && bookingWorkKindRequiresContract(wk)) {
           this.toast.success('Cita creada. Completa el cuestionario y la firma del contrato.');
           this.close();
+          this.apptStore.invalidate();
           void this.router.navigate(['/citas', 'firmar', newId]);
           return;
         }
@@ -761,6 +762,7 @@ export class AppointmentBookDialogComponent {
             : 'Cita creada correctamente.';
         this.toast.success(msg);
         this.close();
+        this.apptStore.invalidate();
       },
       error: (err) => {
         this.saving.set(false);

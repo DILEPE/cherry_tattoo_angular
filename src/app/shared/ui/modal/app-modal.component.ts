@@ -1,5 +1,33 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  output,
+} from '@angular/core';
 import { UiStore } from '../../../store/ui.store';
+
+let modalLockCount = 0;
+let modalScrollY = 0;
+
+function lockPageScroll(): void {
+  if (modalLockCount === 0) {
+    modalScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.body.style.top = `-${modalScrollY}px`;
+    document.body.classList.add('modal-open');
+  }
+  modalLockCount += 1;
+}
+
+function unlockPageScroll(): void {
+  modalLockCount = Math.max(0, modalLockCount - 1);
+  if (modalLockCount > 0) return;
+  document.body.classList.remove('modal-open');
+  document.body.style.top = '';
+  window.scrollTo(0, modalScrollY);
+}
 
 @Component({
   selector: 'app-modal',
@@ -51,7 +79,7 @@ import { UiStore } from '../../../store/ui.store';
     }
   `,
 })
-export class AppModalComponent {
+export class AppModalComponent implements OnDestroy {
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
   readonly subtitleLabel = input('Fecha de creación');
@@ -63,6 +91,24 @@ export class AppModalComponent {
   readonly closed = output<void>();
 
   protected readonly ui = inject(UiStore);
+  private holdsScrollLock = false;
+
+  private readonly _scrollLock = effect(() => {
+    const open = this.isOpen();
+    if (open && !this.holdsScrollLock) {
+      lockPageScroll();
+      this.holdsScrollLock = true;
+    } else if (!open && this.holdsScrollLock) {
+      unlockPageScroll();
+      this.holdsScrollLock = false;
+    }
+  });
+
+  ngOnDestroy(): void {
+    if (!this.holdsScrollLock) return;
+    unlockPageScroll();
+    this.holdsScrollLock = false;
+  }
 
   onBackdropClick(e: MouseEvent): void {
     if (this.dismissible() && e.target === e.currentTarget) {
