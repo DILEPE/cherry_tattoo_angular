@@ -244,14 +244,7 @@ import { catchError, of, switchMap } from 'rxjs';
                 <app-button
                   variant="ghost"
                   [loading]="pendingSaving()"
-                  [disabled]="pendingMarkDisabled()"
-                  (clicked)="togglePendingReschedule()"
-                >
-                  {{ pendingReschedule() ? 'Quitar pendiente' : 'Pendiente de reprogramar' }}
-                </app-button>
-                <app-button
-                  variant="ghost"
-                  [disabled]="reprogramDisabled()"
+                  [disabled]="reprogramDisabled() || pendingSaving()"
                   (clicked)="openReschedule()"
                 >
                   Reprogramar
@@ -261,6 +254,38 @@ import { catchError, of, switchMap } from 'rxjs';
                 </app-button>
               </div>
             </div>
+            @if (rescheduleChoiceOpen()) {
+              <div class="ap-ficha-reprogram-choice" role="group" aria-label="Opciones de reprogramación">
+                <p class="ap-ficha-reprogram-choice__text">
+                  ¿Desea dejar la cita <strong>pendiente</strong> o
+                  <strong>asignarle una fecha ahora</strong>?
+                </p>
+                <div class="ap-ficha-reprogram-choice__actions">
+                  <app-button
+                    variant="ghost"
+                    [loading]="pendingSaving()"
+                    [disabled]="pendingSaving()"
+                    (clicked)="markPendingReschedule()"
+                  >
+                    Dejar pendiente
+                  </app-button>
+                  <app-button
+                    variant="primary"
+                    [disabled]="pendingSaving()"
+                    (clicked)="assignRescheduleDate()"
+                  >
+                    Asignar fecha ahora
+                  </app-button>
+                  <app-button
+                    variant="ghost"
+                    [disabled]="pendingSaving()"
+                    (clicked)="cancelRescheduleChoice()"
+                  >
+                    Cancelar
+                  </app-button>
+                </div>
+              </div>
+            }
           }
         </section>
 
@@ -329,6 +354,8 @@ export class AppointmentFocusDialogComponent {
   readonly isPriority = signal(false);
   readonly saving = signal(false);
   readonly pendingSaving = signal(false);
+  /** Pregunta al pulsar Reprogramar: pendiente (naranja) o asignar fecha ya. */
+  readonly rescheduleChoiceOpen = signal(false);
   private readonly fetchedPiercingLabels = signal<Record<number, string>>({});
 
   private seededForId: number | null = null;
@@ -463,14 +490,6 @@ export class AppointmentFocusDialogComponent {
     return !a || reprogramDisabledForRow(a);
   });
 
-  readonly pendingReschedule = computed(() => hasPendingReschedule(this.appt()?.detail));
-
-  readonly pendingMarkDisabled = computed(() => {
-    const a = this.appt();
-    if (!a || this.pendingSaving()) return true;
-    return a.status === 'cancelada' || a.status === 'finalizada';
-  });
-
   readonly canCancel = computed(() => {
     const a = this.appt();
     return a ? canCancelAppointment(a) : false;
@@ -539,6 +558,7 @@ export class AppointmentFocusDialogComponent {
     }
 
     this.seededForId = a.id;
+    this.rescheduleChoiceOpen.set(false);
 
     const plain = appointmentDetailPlainBody(a.detail);
     const { design, observations } = splitDesignObsPlain(plain);
@@ -718,20 +738,32 @@ export class AppointmentFocusDialogComponent {
       });
   }
 
-  togglePendingReschedule(): void {
+  openReschedule(): void {
     const a = this.appt();
-    if (!a || this.pendingMarkDisabled()) return;
-    const next = !hasPendingReschedule(a.detail);
-    const detail = withPendingReschedule(a.detail, next);
+    if (!a || this.reprogramDisabled()) return;
+    // Ya está pendiente: al volver a entrar solo se asigna fecha (y se quita el naranja).
+    if (hasPendingReschedule(a.detail)) {
+      this.assignRescheduleDate();
+      return;
+    }
+    this.rescheduleChoiceOpen.set(true);
+  }
+
+  cancelRescheduleChoice(): void {
+    this.rescheduleChoiceOpen.set(false);
+  }
+
+  markPendingReschedule(): void {
+    const a = this.appt();
+    if (!a || this.pendingSaving()) return;
+    if (a.status === 'cancelada' || a.status === 'finalizada') return;
+    const detail = withPendingReschedule(a.detail, true);
     this.pendingSaving.set(true);
     this.api.patchMeta(a.id, { isPriority: a.isPriority, detail }).subscribe({
       next: () => {
         this.pendingSaving.set(false);
-        this.toast.success(
-          next
-            ? 'Quedó pendiente de reprogramar. En el calendario se ve amarilla.'
-            : 'Se quitó la marca de pendiente.',
-        );
+        this.rescheduleChoiceOpen.set(false);
+        this.toast.success('Cita pendiente por reprogramar');
         this.reloadAppointment(a.id);
       },
       error: (err) => {
@@ -741,9 +773,10 @@ export class AppointmentFocusDialogComponent {
     });
   }
 
-  openReschedule(): void {
+  assignRescheduleDate(): void {
     const a = this.appt();
     if (!a) return;
+    this.rescheduleChoiceOpen.set(false);
     this.ui.openModal('appointment-reschedule', { appointmentId: a.id });
   }
 
