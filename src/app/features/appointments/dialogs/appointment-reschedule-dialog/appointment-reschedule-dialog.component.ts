@@ -205,7 +205,7 @@ export class AppointmentRescheduleDialogComponent {
       next: () => {
         this.saving.set(false);
         this.toast.success(
-          `Cita reprogramada · #${a.id} · ${formatDatetimeCompactEs(dt)}`,
+          `Cita reprogramada · ${formatDatetimeCompactEs(dt)}`,
         );
         this.apptStore.invalidate();
         this.close();

@@ -60,7 +60,7 @@ export class AppointmentCancelDialogComponent {
     this.api.patchStatus(a.id, 'Cancelada', 'credito_cliente').subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.success(`Cita cancelada · #${a.id}`);
+        this.toast.success('Cita cancelada');
         this.apptStore.invalidate();
         this.close();
       },
