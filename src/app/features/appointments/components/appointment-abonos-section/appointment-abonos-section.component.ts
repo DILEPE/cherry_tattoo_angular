@@ -41,7 +41,7 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
   const raw = p.paidOn ?? p.createdAt ?? '';
   if (!raw) return '—';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw));
-  if (m) return `${m[1]}/${m[2]}/${m[3]}`;
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
   return String(raw).slice(0, 10);
 }
 
