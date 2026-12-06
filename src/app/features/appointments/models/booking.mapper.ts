@@ -7,7 +7,6 @@ import {
 
 export function workKindToAssigneeRole(workKind: BookingWorkKind): string {
   if (workKind === 'tatuaje') return 'tatuador';
-  if (workKind === 'limpieza_piercing') return 'vendedor';
   return 'perforador';
 }
 
@@ -86,6 +85,35 @@ export const MIN_BOOKING_DURATION_SLOTS = 1;
 export const MAX_BOOKING_DURATION_SLOTS = 16;
 
 const AGENDA_SLOTS_MARKER = /\s*\[agenda_slots:\d+\]\s*$/i;
+const PENDING_RESCHEDULE_MARKER = /\[pendiente_reprogramar\]/i;
+
+/** Cita marcada para reprogramar: sigue en su día hasta que le asignen otra fecha. */
+export function hasPendingReschedule(detail: string | null | undefined): boolean {
+  return PENDING_RESCHEDULE_MARKER.test(detail || '');
+}
+
+export function stripPendingRescheduleMarker(detail: string | null | undefined): string {
+  return (detail || '')
+    .replace(/\s*\[pendiente_reprogramar\]/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/** Conserva `[agenda_slots:N]` al final y pone o quita la marca de pendiente. */
+export function withPendingReschedule(
+  detail: string | null | undefined,
+  pending: boolean,
+): string {
+  const raw = detail || '';
+  const slots = raw.match(AGENDA_SLOTS_MARKER);
+  const suffix = slots?.[0]?.trim() ?? '';
+  const baseRaw = slots ? raw.slice(0, slots.index) : raw;
+  let base = stripPendingRescheduleMarker(baseRaw);
+  if (pending) {
+    base = base ? `${base} [pendiente_reprogramar]` : '[pendiente_reprogramar]';
+  }
+  return suffix ? `${base} ${suffix}`.trim() : base;
+}
 
 export function stripAgendaSlotsMarker(detail: string | null | undefined): string {
   return (detail || '').replace(AGENDA_SLOTS_MARKER, '').trim();

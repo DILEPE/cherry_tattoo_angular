@@ -22,9 +22,9 @@ import {
     TruncatePipe,
   ],
   template: `
-    @if (store.loading()) {
+    @if (store.loading() && !store.hasItems()) {
       <app-skeleton [rows]="8" />
-    } @else if (store.error()) {
+    } @else if (store.error() && !store.hasItems()) {
       <p class="empty-state">{{ store.error() }}</p>
     } @else if (!store.filteredItems().length) {
       <p class="empty-state">Sin citas para los filtros actuales.</p>

@@ -24,7 +24,7 @@ export const CONTRACT_PLACEHOLDERS_HINT =
 export const RECEIPT_PLACEHOLDERS_HINT =
   'Este texto reemplaza las condiciones legales bajo la franja ATENCIÓN del PDF (no repite datos del cliente). ' +
   'Al enviar el recibo se elige si se muestran las cajas PRECIO/ABONO o se ocultan; si usas {{abono}} o {{precio}}, se vacían en el envío sin valor. ' +
-  'Variables opcionales: {{nombres}}, {{servicio}}, {{abono}}, {{pendiente}}, {{cita_id}}, {{fecha_emision}}, etc.';
+  'Variables opcionales: {{nombres}}, {{servicio}}, {{abono}}, {{pendiente}}, {{fecha_emision}}, etc.';
 
 export const CONTRACT_PLACEHOLDER_CHIPS: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'Nombres', value: '{{nombres}}' },
@@ -54,7 +54,6 @@ export const RECEIPT_PLACEHOLDER_CHIPS: ReadonlyArray<{ label: string; value: st
   { label: 'Abono 3', value: '{{abono_3}}' },
   { label: 'Lista abonos', value: '{{abonos}}' },
   { label: 'Tipo recibo', value: '{{tipo_recibo}}' },
-  { label: 'Cita #', value: '{{cita_id}}' },
   { label: 'Fecha emisión', value: '{{fecha_emision}}' },
 ];
 

@@ -46,9 +46,9 @@ import { buildWeekScheduleView } from '../../models/week-schedule.mapper';
       />
     }
 
-    @if (store.loading()) {
+    @if (store.loading() && !store.hasItems()) {
       <app-skeleton [rows]="10" />
-    } @else if (store.error()) {
+    } @else if (store.error() && !store.hasItems()) {
       <p class="empty-state">{{ store.error() }}</p>
     } @else if (store.calendarPeriod() === 'month' || store.calendarPeriod() === 'team') {
       <app-calendar-month-grid

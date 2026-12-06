@@ -23,9 +23,11 @@ export const PIERCING_TYPE_OPTIONS = [
   'Cristina',
   'Daith',
   'Rook',
-  'Antihelix',
-  'Contrahelix',
+  'Forward',
   'Flat',
+  'Medusa',
+  'Anodizado',
+  'Limpieza x 2',
 ] as const;
 
 export type PiercingTypeCanonical = (typeof PIERCING_TYPE_OPTIONS)[number];
@@ -50,9 +52,11 @@ export const PIERCING_TYPE_DISPLAY_ES: Record<string, string> = {
   Cristina: 'Cristina',
   Daith: 'Daith',
   Rook: 'Rook',
-  Antihelix: 'Antihelix',
-  Contrahelix: 'Contrahelix',
+  Forward: 'Forward',
   Flat: 'Flat',
+  Medusa: 'Medusa',
+  Anodizado: 'Anodizado',
+  'Limpieza x 2': 'Limpieza x 2',
 };
 
 const PIERCING_TYPE_ALIASES: Record<string, string> = {
@@ -81,9 +85,15 @@ const PIERCING_TYPE_ALIASES: Record<string, string> = {
   cristina: 'Cristina',
   daith: 'Daith',
   rook: 'Rook',
-  antihelix: 'Antihelix',
-  contrahelix: 'Contrahelix',
+  forward: 'Forward',
+  antihelix: 'Forward',
+  contrahelix: 'Forward',
+  'contra helix': 'Forward',
   flat: 'Flat',
+  medusa: 'Medusa',
+  anodizado: 'Anodizado',
+  'limpieza x 2': 'Limpieza x 2',
+  'limpieza x2': 'Limpieza x 2',
 };
 
 export function asciiFoldPiercing(text: string): string {

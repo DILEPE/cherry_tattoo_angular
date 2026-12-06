@@ -146,7 +146,6 @@ function looksLikeHtml(s: string): boolean {
             <thead>
               <tr>
                 <th><span class="cust-col-head">ID</span></th>
-                <th><span class="cust-col-head">Cita</span></th>
                 <th><span class="cust-col-head">Servicio</span></th>
                 <th><span class="cust-col-head">Fecha cita</span></th>
                 <th><span class="cust-col-head cust-col-head--actions">Acciones</span></th>
@@ -156,7 +155,6 @@ function looksLikeHtml(s: string): boolean {
               @for (r of rows(); track r.id) {
                 <tr>
                   <td>{{ r.id }}</td>
-                  <td>{{ r.appointmentId }}</td>
                   <td>{{ r.serviceType }}</td>
                   <td>{{ r.appointmentDate || '—' }}</td>
                   <td class="cust-row-actions">
