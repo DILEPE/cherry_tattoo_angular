@@ -31,7 +31,10 @@ const DATA_HEADERS = [
   'Estado',
 ] as const;
 
-const COLUMN_WIDTHS = [34, 28, 16, 26, 16, 16, 16, 14] as const;
+const COLUMN_WIDTHS = [34, 28, 16, 26, 18, 18, 18, 14] as const;
+
+/** Pesos colombianos: `$ 900.000` en Excel con separador de miles local. */
+const COP_NUM_FMT = '"$ "#,##0';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -107,7 +110,11 @@ function styleDataCell(
   cell.font = excelBodyFont();
   cell.fill = excelSolidFill(zebra ? EXCEL_COLORS.rowAlt : EXCEL_COLORS.rowBase);
   cell.border = excelThinBorder();
-  cell.alignment = col >= 5 && col <= 7 ? excelRightAlign() : excelLeftAlign(col === 4);
+  const isMoney = col >= 5 && col <= 7;
+  cell.alignment = isMoney ? excelRightAlign() : excelLeftAlign(col === 4);
+  if (isMoney && typeof value === 'number') {
+    cell.numFmt = COP_NUM_FMT;
+  }
 }
 
 function buildDataSheet(
@@ -178,6 +185,7 @@ function writeMetricRow(
   label: string,
   value: string | number,
   zebra: boolean,
+  money = false,
 ): void {
   const fill = excelSolidFill(zebra ? EXCEL_COLORS.rowAlt : EXCEL_COLORS.rowBase);
 
@@ -194,6 +202,9 @@ function writeMetricRow(
   c2.fill = fill;
   c2.border = excelThinBorder();
   c2.alignment = excelRightAlign();
+  if (money && typeof value === 'number') {
+    c2.numFmt = COP_NUM_FMT;
+  }
   ws.getRow(row).height = 20;
 }
 
@@ -252,7 +263,7 @@ function buildSummarySheet(
 
   let nextRow = headerRow + 1;
   metrics.forEach(([label, value], idx) => {
-    writeMetricRow(ws, nextRow, label, value, idx % 2 === 1);
+    writeMetricRow(ws, nextRow, label, value, idx % 2 === 1, idx < 3);
     nextRow += 1;
   });
 
