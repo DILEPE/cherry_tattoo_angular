@@ -35,6 +35,7 @@ import {
   groupAppointmentsByDay,
   shiftCalendarMonth,
 } from './models/calendar.mapper';
+import { isPendingRescheduleAppointment } from './models/booking.mapper';
 import {
   currentWeekMondayIso,
   dateToIsoLocal,
@@ -124,12 +125,21 @@ export const AppointmentsStore = signalStore(
     const appointmentsByDay = computed(() =>
       groupAppointmentsByDay(filteredItems()),
     );
+    const pendingRescheduleItems = computed(() => {
+      const rows = store.items().filter((row) => isPendingRescheduleAppointment(row));
+      return [...rows].sort((a, b) => {
+        const ta = a.appointmentDate?.getTime() ?? 0;
+        const tb = b.appointmentDate?.getTime() ?? 0;
+        return ta - tb;
+      });
+    });
     return {
       filteredItems,
       paginatedListItems,
       listTotalPages,
       clientHistoryCounts,
       appointmentsByDay,
+      pendingRescheduleItems,
       serviceOptions: computed(() => uniqueServices(store.items())),
       hasItems: computed(() => store.items().length > 0),
       isTechnicianAgenda: computed(() => isTechnicianRole(appStore.user()?.role ?? '')),

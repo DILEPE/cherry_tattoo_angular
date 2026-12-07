@@ -714,6 +714,106 @@
   flex: 1 1 12rem;
 }
 
+.cal-pending-compact {
+  margin: 0 0 0.55rem;
+}
+
+.cal-pending-compact__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.22rem 0.55rem 0.22rem 0.7rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-primary);
+    border-color: #d97706;
+  }
+}
+
+.cal-pending-compact__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cal-pending-compact__chev {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.cal-pending-compact .cal-pending-list__items {
+  margin-top: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.2rem;
+}
+
+.cal-pending-list__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.cal-pending-list__btn {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 0.45rem;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 0.32rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:hover {
+    border-color: #f59e0b;
+    background: #fff7ed;
+  }
+}
+
+.cal-pending-list__date {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #92400e;
+}
+
+.cal-pending-list__name,
+.cal-pending-list__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-pending-list__artist {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .cal-cell--team .cal-day-inner {
   gap: 0.12rem;
 }

@@ -141,10 +141,14 @@ export class AppointmentsApiService {
     amount: number,
     note?: string | null,
     paidOn?: string | null,
+    transferAmount?: number,
+    cashAmount?: number,
   ): Observable<unknown> {
     const body: Record<string, unknown> = { amount };
     if (note) body['note'] = note;
     if (paidOn) body['paid_on'] = paidOn;
+    if (transferAmount != null) body['transfer_amount'] = transferAmount;
+    if (cashAmount != null) body['cash_amount'] = cashAmount;
     return this.api.post(`/api/appointments/${appointmentId}/payments`, body);
   }
 
@@ -168,10 +172,16 @@ export class AppointmentsApiService {
     appointmentId: number,
     paymentId: number,
     verifiedBy: number,
+    transferVerified: boolean,
+    cashVerified: boolean,
   ): Observable<unknown> {
     return this.api.post(
       `/api/appointments/${appointmentId}/payments/${paymentId}/verify`,
-      { verified_by: verifiedBy },
+      {
+        verified_by: verifiedBy,
+        transfer_verified: transferVerified,
+        cash_verified: cashVerified,
+      },
     );
   }
 

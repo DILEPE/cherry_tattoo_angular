@@ -223,6 +223,14 @@ function todayIsoDate(): string {
           </app-form-field>
         }
       </div>
+      <div class="appt-book-row">
+        <app-form-field label="Valor transferencia" [control]="form.controls.transferAmount">
+          <input type="number" formControlName="transferAmount" step="1" min="0" />
+        </app-form-field>
+        <app-form-field label="Valor efectivo" [control]="form.controls.cashAmount">
+          <input type="number" formControlName="cashAmount" step="1" min="0" />
+        </app-form-field>
+      </div>
 
       <label class="appt-book-priority">
         <input type="checkbox" formControlName="isPriority" />
@@ -288,6 +296,8 @@ export class AppointmentBookDialogComponent {
       observations: [''],
       total: [0, minCopAmountValidator(0)],
       deposit: [0, Validators.min(0)],
+      transferAmount: [0, Validators.min(0)],
+      cashAmount: [0, Validators.min(0)],
       isPriority: [false],
     },
     { validators: [bookingAmountsValidator()] },
@@ -372,6 +382,15 @@ export class AppointmentBookDialogComponent {
       this.syncScheduleSelection();
       this.cdr.markForCheck();
     });
+    this.form.controls.deposit.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyAbonoSplit('deposit'));
+    this.form.controls.transferAmount.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyAbonoSplit('transfer'));
+    this.form.controls.cashAmount.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applyAbonoSplit('cash'));
 
     effect((onCleanup) => {
       if (this.ui.activeModal()?.id !== 'appointment-book') return;
@@ -461,6 +480,26 @@ export class AppointmentBookDialogComponent {
     this.form.patchValue({ endSlot: nextEnd }, { emitEvent: false });
   }
 
+  private splitSyncing = false;
+
+  /** Parte el abono: por defecto todo va a efectivo; si ponen transferencia, el resto es efectivo. */
+  private applyAbonoSplit(source: 'deposit' | 'transfer' | 'cash'): void {
+    if (this.splitSyncing) return;
+    this.splitSyncing = true;
+    const d = Math.max(Number(this.form.controls.deposit.value) || 0, 0);
+    let t = Math.max(Number(this.form.controls.transferAmount.value) || 0, 0);
+    let c = Math.max(Number(this.form.controls.cashAmount.value) || 0, 0);
+    if (source === 'cash') {
+      c = Math.min(c, d);
+      t = Math.max(d - c, 0);
+    } else {
+      t = Math.min(t, d);
+      c = Math.max(d - t, 0);
+    }
+    this.form.patchValue({ transferAmount: t, cashAmount: c }, { emitEvent: false });
+    this.splitSyncing = false;
+  }
+
   /**
    * Sin campo de abono (express / perforación sin UI): el cobro completo va como deposit = total.
    */
@@ -471,6 +510,7 @@ export class AppointmentBookDialogComponent {
     if (total > 0 && deposit !== total) {
       this.form.patchValue({ deposit: total }, { emitEvent: false });
     }
+    this.applyAbonoSplit('deposit');
   }
 
   /** El abono puede quedar en cero y el valor puede ser menor a 50.000. */
@@ -515,6 +555,8 @@ export class AppointmentBookDialogComponent {
       observations: '',
       total: 0,
       deposit: 0,
+      transferAmount: 0,
+      cashAmount: 0,
       isPriority: false,
     });
     this.syncAmountValidators(workKind);
@@ -667,6 +709,16 @@ export class AppointmentBookDialogComponent {
     const deposit = milesToCop(
       depositRaw == null || String(depositRaw) === '' ? 0 : Number(depositRaw),
     );
+    const transferAmount = milesToCop(Number(this.form.controls.transferAmount.value ?? 0));
+    const cashAmount = milesToCop(Number(this.form.controls.cashAmount.value ?? 0));
+    if (deposit > 0.009 && Math.abs(transferAmount + cashAmount - deposit) > 0.009) {
+      this.toast.error('Transferencia + efectivo debe ser igual al valor del abono.');
+      return;
+    }
+    if (deposit <= 0.009 && (transferAmount > 0.009 || cashAmount > 0.009)) {
+      this.toast.error('Si hay transferencia o efectivo, el abono no puede quedar en cero.');
+      return;
+    }
     const wk = this.form.controls.workKind.value as BookingWorkKind;
 
     if (this.isExpress()) {
@@ -717,6 +769,8 @@ export class AppointmentBookDialogComponent {
       date: dt,
       detail: detailApi,
       deposit,
+      transfer_amount: transferAmount,
+      cash_amount: cashAmount,
       total_amount: total,
       pending_balance: Math.max(Math.round((total - deposit) * 100) / 100, 0),
       is_priority: this.form.controls.isPriority.value,

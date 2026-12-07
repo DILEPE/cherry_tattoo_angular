@@ -1186,9 +1186,52 @@ body.modal-open {
   gap: 0.4rem;
 }
 
-.ap-ficha-field-row--textareas textarea.ap-ficha-control {
-  min-height: 2.6rem;
-  resize: vertical;
+.ap-ficha-valor-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ap-ficha-split-mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem 0.4rem;
+
+  .ap-ficha-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    margin: 0 0 0.08rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .ap-ficha-control {
+    padding: 0.12rem 0.28rem;
+    font-size: 0.75rem;
+    min-height: 1.45rem;
+    max-width: 100%;
+  }
+}
+
+.ap-ficha-restante {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ap-ficha-field-row--textareas {
+  align-items: stretch;
+
+  .ap-ficha-field {
+    flex: 1 1 auto;
+  }
+
+  textarea.ap-ficha-control {
+    min-height: 8.5rem;
+    resize: vertical;
+  }
 }
 
 .ap-ficha-service__footer {
@@ -1318,12 +1361,12 @@ body.modal-open {
 
 .ap-pay-toolbar-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(9rem, 1.1fr) repeat(3, minmax(7rem, 1fr)) auto;
   gap: 0.5rem;
   align-items: end;
 
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr 1fr;
   }
 
   &--edit {
@@ -1610,6 +1653,42 @@ body.modal-open {
   justify-content: center;
   gap: 0.2rem;
   white-space: nowrap;
+}
+
+.ap-pay-verify-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ap-pay-table td .ap-pay-verify-tick {
+  margin-top: 0.15rem;
+}
+
+.ap-pay-verify-tick {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+
+  input {
+    margin: 0;
+    width: 0.95rem;
+    height: 0.95rem;
+    accent-color: #1b7a3d;
+    cursor: pointer;
+  }
+}
+
+.ap-pay-tick-ok {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: #1b7a3d;
+  font-weight: 700;
 }
 
 .ap-pay-verified {

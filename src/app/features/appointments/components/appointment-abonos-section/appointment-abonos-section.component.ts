@@ -65,7 +65,7 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
       </div>
 
       @if (expanded()) {
-        @if (!montosLocked()) {
+        @if (canAddPay()) {
           <div class="ap-pay-toolbar">
             <div class="ap-pay-toolbar-grid">
               <label class="ap-pay-field">
@@ -87,7 +87,31 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
                   min="0"
                   step="1"
                   [ngModel]="newPayAmount()"
-                  (ngModelChange)="newPayAmount.set(+$event || 0)"
+                  (ngModelChange)="onNewPayAmount($event)"
+                  [disabled]="!canAddPay() || adding()"
+                />
+              </label>
+              <label class="ap-pay-field">
+                <span class="ap-ficha-col-head">Valor transferencia</span>
+                <input
+                  class="ap-ficha-control"
+                  type="number"
+                  min="0"
+                  step="1"
+                  [ngModel]="newPayTransfer()"
+                  (ngModelChange)="onNewPayTransfer($event)"
+                  [disabled]="!canAddPay() || adding()"
+                />
+              </label>
+              <label class="ap-pay-field">
+                <span class="ap-ficha-col-head">Valor efectivo</span>
+                <input
+                  class="ap-ficha-control"
+                  type="number"
+                  min="0"
+                  step="1"
+                  [ngModel]="newPayCash()"
+                  (ngModelChange)="onNewPayCash($event)"
                   [disabled]="!canAddPay() || adding()"
                 />
               </label>
@@ -109,13 +133,14 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
         @if (dlg.paymentsLoading()) {
           <p class="ap-ficha-caption">Cargando abonos…</p>
         } @else {
-          <p class="ap-ficha-section-band ap-pay-table-band">Abonos</p>
           <div class="ap-pay-table-wrap">
             <table class="ap-pay-table">
               <thead>
                 <tr>
                   <th><span class="ap-pay-col-head">Fecha</span></th>
                   <th><span class="ap-pay-col-head">Valor</span></th>
+                  <th><span class="ap-pay-col-head">Valor transferencia</span></th>
+                  <th><span class="ap-pay-col-head">Valor efectivo</span></th>
                   <th><span class="ap-pay-col-head">Estado</span></th>
                   <th>
                     <span class="ap-pay-col-head ap-pay-col-head--actions">Acciones</span>
@@ -125,7 +150,7 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
               <tbody>
                 @if (!dlg.payments().length) {
                   <tr>
-                    <td colspan="4" class="ap-pay-empty">Aún no hay abonos registrados.</td>
+                    <td colspan="6" class="ap-pay-empty">Aún no hay abonos registrados.</td>
                   </tr>
                 } @else {
                   @for (p of dlg.payments(); track p.id) {
@@ -133,8 +158,38 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
                       <td>{{ paidOnDisplay(p) }}</td>
                       <td>{{ formatAmountTable(p.amount) }}</td>
                       <td>
+                        {{ formatAmountTable(p.transferAmount) }}
+                        @if (p.isVerified && p.transferVerified) {
+                          <span class="ap-pay-tick-ok" title="Transferencia confirmada">✓</span>
+                        } @else if (isAdmin() && !p.isVerified && canConfirmTransfer(p)) {
+                          <label class="ap-pay-verify-tick">
+                            <input
+                              type="checkbox"
+                              [ngModel]="isTransferPicked(p)"
+                              (ngModelChange)="setTransferPicked(p.id, $event)"
+                            />
+                            Transf
+                          </label>
+                        }
+                      </td>
+                      <td>
+                        {{ formatAmountTable(p.cashAmount) }}
+                        @if (p.isVerified && p.cashVerified) {
+                          <span class="ap-pay-tick-ok" title="Efectivo confirmado">✓</span>
+                        } @else if (isAdmin() && !p.isVerified && canConfirmCash(p)) {
+                          <label class="ap-pay-verify-tick">
+                            <input
+                              type="checkbox"
+                              [ngModel]="isCashPicked(p)"
+                              (ngModelChange)="setCashPicked(p.id, $event)"
+                            />
+                            Efect
+                          </label>
+                        }
+                      </td>
+                      <td>
                         @if (p.isVerified) {
-                          <span class="ap-pay-verified">Verificado</span>
+                          <span class="ap-pay-verified">{{ verifiedLabel(p) }}</span>
                         } @else {
                           <span class="ap-pay-unverified">Sin verificar</span>
                         }
@@ -289,6 +344,8 @@ export class AppointmentAbonosSectionComponent {
   readonly expanded = signal(true);
   readonly newPayDate = signal(todayIso());
   readonly newPayAmount = signal(0);
+  readonly newPayTransfer = signal(0);
+  readonly newPayCash = signal(0);
   readonly editingPaymentId = signal<number | null>(null);
   readonly editPayDate = signal(todayIso());
   readonly editPayAmount = signal(0);
@@ -302,6 +359,8 @@ export class AppointmentAbonosSectionComponent {
   readonly adding = signal(false);
   readonly patching = signal(false);
   readonly verifyingPayId = signal<number | null>(null);
+  readonly verifyTransferPick = signal<Record<number, boolean>>({});
+  readonly verifyCashPick = signal<Record<number, boolean>>({});
   readonly printingPayId = signal<number | null>(null);
   readonly printingViewed = signal(false);
   readonly previewWithAmounts = signal(true);
@@ -310,7 +369,12 @@ export class AppointmentAbonosSectionComponent {
     mapPaymentsToReceipts(this.dlg.payments(), this.dlg.receipts()),
   );
 
-  readonly canAddPay = computed(() => !this.montosLocked());
+  readonly canAddPay = computed(() => {
+    if (this.montosLocked()) return false;
+    if (!this.isAdmin()) return false;
+    if (this.dlg.payments().some((p) => p.isVerified)) return false;
+    return true;
+  });
 
   receiptIdFor(paymentId: number): number | null {
     const rid = this.receiptByPay().get(paymentId);
@@ -318,26 +382,58 @@ export class AppointmentAbonosSectionComponent {
   }
 
   canShowEdit(p: AppointmentPayment): boolean {
-    return this.canEditPayments() && !this.montosLocked() && !p.isVerified;
+    if (!this.canEditPayments() || this.montosLocked() || p.isVerified) return false;
+    if (this.dlg.payments().some((x) => x.isVerified)) return false;
+    return true;
+  }
+
+  onNewPayAmount(raw: number): void {
+    const amt = Math.max(+raw || 0, 0);
+    this.newPayAmount.set(amt);
+    const transfer = Math.min(this.newPayTransfer(), amt);
+    this.newPayTransfer.set(transfer);
+    this.newPayCash.set(Math.max(amt - transfer, 0));
+  }
+
+  onNewPayTransfer(raw: number): void {
+    const amt = this.newPayAmount();
+    const transfer = Math.min(Math.max(+raw || 0, 0), amt);
+    this.newPayTransfer.set(transfer);
+    this.newPayCash.set(Math.max(amt - transfer, 0));
+  }
+
+  onNewPayCash(raw: number): void {
+    const amt = this.newPayAmount();
+    const cash = Math.min(Math.max(+raw || 0, 0), amt);
+    this.newPayCash.set(cash);
+    this.newPayTransfer.set(Math.max(amt - cash, 0));
   }
 
   addPayment(): void {
-    if (this.montosLocked()) {
+    if (!this.canAddPay()) {
       this.toast.warn('No puedes registrar abonos con este perfil.');
       return;
     }
     const aid = this.dlg.appointmentId();
     if (aid == null || aid <= 0) return;
     const amt = milesToCop(this.newPayAmount());
+    const transfer = milesToCop(this.newPayTransfer());
+    const cash = milesToCop(this.newPayCash());
     if (amt <= 0) {
       this.toast.warn('El abono debe ser mayor a cero.');
       return;
     }
+    if (Math.abs(transfer + cash - amt) > 0.009) {
+      this.toast.warn('Transferencia + efectivo debe ser igual al valor del abono.');
+      return;
+    }
     this.adding.set(true);
-    this.api.postPayment(aid, amt, null, this.newPayDate()).subscribe({
+    this.api.postPayment(aid, amt, null, this.newPayDate(), transfer, cash).subscribe({
       next: () => {
         this.adding.set(false);
         this.newPayAmount.set(0);
+        this.newPayTransfer.set(0);
+        this.newPayCash.set(0);
         this.toast.success('Abono registrado.');
         this.refreshAfterPaymentChange();
       },
@@ -420,16 +516,54 @@ export class AppointmentAbonosSectionComponent {
     );
   }
 
+  canConfirmTransfer(p: AppointmentPayment): boolean {
+    return (p.transferAmount || 0) > 0.009;
+  }
+
+  canConfirmCash(p: AppointmentPayment): boolean {
+    return (p.cashAmount || 0) > 0.009;
+  }
+
+  isTransferPicked(p: AppointmentPayment): boolean {
+    return Boolean(this.verifyTransferPick()[p.id]);
+  }
+
+  isCashPicked(p: AppointmentPayment): boolean {
+    return Boolean(this.verifyCashPick()[p.id]);
+  }
+
+  setTransferPicked(id: number, checked: boolean): void {
+    this.verifyTransferPick.update((m) => ({ ...m, [id]: checked }));
+  }
+
+  setCashPicked(id: number, checked: boolean): void {
+    this.verifyCashPick.update((m) => ({ ...m, [id]: checked }));
+  }
+
+  verifiedLabel(p: AppointmentPayment): string {
+    const parts: string[] = [];
+    if (p.transferVerified) parts.push('transf');
+    if (p.cashVerified) parts.push('efect');
+    if (!parts.length) return 'Verificado';
+    return `Verificado (${parts.join(' + ')})`;
+  }
+
   verifyPayment(p: AppointmentPayment): void {
     const aid = this.dlg.appointmentId();
     const uid = this.appStore.user()?.id;
     if (aid == null || aid <= 0 || !uid || p.isVerified) return;
+    const transfer = this.canConfirmTransfer(p) && this.isTransferPicked(p);
+    const cash = this.canConfirmCash(p) && this.isCashPicked(p);
+    if (!transfer && !cash) {
+      this.toast.warn('Marca transferencia, efectivo o ambos, según lo que confirmes.');
+      return;
+    }
     this.verifyingPayId.set(p.id);
-    this.api.verifyPayment(aid, p.id, uid).subscribe({
+    this.api.verifyPayment(aid, p.id, uid, transfer, cash).subscribe({
       next: () => {
         this.verifyingPayId.set(null);
         this.cancelEdit();
-        this.toast.success('Abono verificado: se confirma que el abono ha sido realizado.');
+        this.toast.success('Abono verificado: se confirma el medio marcado.');
         this.refreshAfterPaymentChange();
       },
       error: (err) => {
