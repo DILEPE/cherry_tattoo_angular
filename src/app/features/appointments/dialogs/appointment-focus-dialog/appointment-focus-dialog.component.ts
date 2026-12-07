@@ -164,9 +164,8 @@ import { catchError, of, switchMap } from 'rxjs';
         </section>
 
         <section class="ap-ficha-service" aria-label="Cita servicio">
-          <div class="ap-ficha-section-band ap-ficha-section-band--split">
+          <div class="ap-ficha-section-band">
             <span>Cita · servicio</span>
-            <span class="ap-ficha-section-band__meta">Recibo {{ receiptIdsLabel() }}</span>
           </div>
           <div class="ap-ficha-service__body">
             <div class="ap-ficha-field-row">
@@ -478,11 +477,6 @@ export class AppointmentFocusDialogComponent {
     const a = this.appt();
     if (c) return `${c.firstName} ${c.lastName}`.trim() || a?.customerName || '—';
     return a?.customerName ?? '—';
-  });
-
-  readonly receiptIdsLabel = computed(() => {
-    const ids = this.dlg.receipts().map((r) => r.id).filter((id) => id > 0);
-    return ids.length ? ids.join(', ') : '—';
   });
 
   readonly reprogramDisabled = computed(() => {
