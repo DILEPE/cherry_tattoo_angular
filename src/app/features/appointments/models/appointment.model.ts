@@ -69,12 +69,16 @@ export interface AppointmentPayment {
   id: number;
   appointmentId: number;
   amount: number;
+  transferAmount: number;
+  cashAmount: number;
   note: string | null;
   paidOn: string | null;
   createdAt: string | null;
   isVerified: boolean;
   verifiedAt: string | null;
   verifiedBy: number | null;
+  transferVerified: boolean;
+  cashVerified: boolean;
 }
 
 export interface AppointmentReceipt {

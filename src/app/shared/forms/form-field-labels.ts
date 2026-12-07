@@ -35,6 +35,8 @@ export const BOOKING_FIELD_LABELS: Record<string, string> = {
   observations: 'Notas u observaciones',
   total: 'Valor del trabajo',
   deposit: 'Valor del abono',
+  transferAmount: 'Valor transferencia',
+  cashAmount: 'Valor efectivo',
 };
 
 export const LOGIN_FIELD_LABELS: Record<string, string> = {

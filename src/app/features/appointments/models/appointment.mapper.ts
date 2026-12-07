@@ -62,6 +62,8 @@ export function mapPayment(raw: Record<string, unknown>): AppointmentPayment {
     id: Number(raw['id'] ?? 0),
     appointmentId: Number(raw['appointment_id'] ?? raw['appointmentId'] ?? 0),
     amount: toFloat(raw['amount']),
+    transferAmount: toFloat(raw['transfer_amount'] ?? raw['transferAmount']),
+    cashAmount: toFloat(raw['cash_amount'] ?? raw['cashAmount']),
     note: raw['note'] != null ? String(raw['note']) : null,
     paidOn: raw['paid_on'] != null ? String(raw['paid_on']) : null,
     createdAt: raw['created_at'] != null ? String(raw['created_at']) : null,
@@ -76,6 +78,8 @@ export function mapPayment(raw: Record<string, unknown>): AppointmentPayment {
       const v = raw['verified_by'] ?? raw['verifiedBy'];
       return v != null && Number(v) > 0 ? Number(v) : null;
     })(),
+    transferVerified: Boolean(raw['transfer_verified'] ?? raw['transferVerified'] ?? false),
+    cashVerified: Boolean(raw['cash_verified'] ?? raw['cashVerified'] ?? false),
   };
 }
 
