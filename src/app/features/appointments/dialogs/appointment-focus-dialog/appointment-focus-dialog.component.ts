@@ -43,8 +43,8 @@ import {
 import { durationSlotsForRow } from '../../models/agenda-slots.mapper';
 import {
   appointmentRequiresContract,
-  hasPendingReschedule,
   inferWorkKindFromAppointment,
+  isPendingRescheduleAppointment,
   withPendingReschedule,
   workKindToAssigneeRole,
 } from '../../models/booking.mapper';
@@ -59,6 +59,7 @@ import { minTotalCopForWorkKind } from '../../models/booking.model';
 import { AppStore } from '../../../../store/app.store';
 import {
   canManageAppointmentAmounts,
+  isSellerRole,
   isTechnicianRole,
   maySeeCustomerContact,
   mustScopeAppointmentsToOwnStore,
@@ -186,18 +187,45 @@ import { catchError, of, switchMap } from 'rxjs';
                   <input class="ap-ficha-control" type="text" [value]="a.assignedLabel" disabled />
                 }
               </label>
-              <label class="ap-ficha-field">
-                <span class="ap-ficha-label">Valor del trabajo</span>
-                <input
-                  class="ap-ficha-control"
-                  type="number"
-                  min="0"
-                  step="1"
-                  [ngModel]="totalValue()"
-                  (ngModelChange)="totalValue.set(+$event || 0)"
-                  [disabled]="montosLocked()"
-                />
-              </label>
+              <div class="ap-ficha-valor-block">
+                <label class="ap-ficha-field">
+                  <span class="ap-ficha-label">Valor del trabajo</span>
+                  <input
+                    class="ap-ficha-control"
+                    type="number"
+                    min="0"
+                    step="1"
+                    [ngModel]="totalValue()"
+                    (ngModelChange)="totalValue.set(+$event || 0)"
+                    [disabled]="valorLocked()"
+                  />
+                </label>
+                <div class="ap-ficha-split-mini">
+                  <label class="ap-ficha-field">
+                    <span class="ap-ficha-label">Valor transferencia</span>
+                    <input
+                      class="ap-ficha-control"
+                      type="number"
+                      min="0"
+                      step="1"
+                      [ngModel]="copToMiles(transferTotal())"
+                      disabled
+                    />
+                  </label>
+                  <label class="ap-ficha-field">
+                    <span class="ap-ficha-label">Valor efectivo</span>
+                    <input
+                      class="ap-ficha-control"
+                      type="number"
+                      min="0"
+                      step="1"
+                      [ngModel]="copToMiles(cashTotal())"
+                      disabled
+                    />
+                  </label>
+                </div>
+                <p class="ap-ficha-restante">Quedan {{ copToMiles(remainingAfterAbono()) }}</p>
+              </div>
             </div>
             @if (piercingPlacementLabel(); as placement) {
               <p class="ap-ficha-placement">
@@ -210,20 +238,20 @@ import { catchError, of, switchMap } from 'rxjs';
                 <span class="ap-ficha-label">Descripción del diseño</span>
                 <textarea
                   class="ap-ficha-control"
-                  rows="2"
+                  rows="6"
                   [ngModel]="designText()"
                   (ngModelChange)="designText.set($event)"
-                  [disabled]="montosLocked()"
+                  [disabled]="!canEditNotes()"
                 ></textarea>
               </label>
               <label class="ap-ficha-field">
                 <span class="ap-ficha-label">Observaciones</span>
                 <textarea
                   class="ap-ficha-control"
-                  rows="2"
+                  rows="6"
                   [ngModel]="obsText()"
                   (ngModelChange)="obsText.set($event)"
-                  [disabled]="montosLocked()"
+                  [disabled]="!canEditNotes()"
                 ></textarea>
               </label>
             </div>
@@ -401,6 +429,41 @@ export class AppointmentFocusDialogComponent {
     if (!a) return true;
     return montosLockedForAppointment(a, this.appStore.user()?.role ?? '');
   });
+
+  readonly hasVerifiedPayment = computed(() =>
+    this.dlg.payments().some((p) => p.isVerified),
+  );
+
+  /**
+   * Valor: el vendedor lo pone al agendar. En la ficha solo el admin, y nadie si ya hay abono verificado.
+   */
+  readonly valorLocked = computed(() => {
+    if (this.montosLocked()) return true;
+    if (this.hasVerifiedPayment()) return true;
+    return isSellerRole(this.appStore.user()?.role ?? '');
+  });
+
+  /** Descripción y observaciones se pueden editar; no se bloquean con el abono. */
+  readonly canEditNotes = computed(() => this.canManageFicha());
+
+  readonly transferTotal = computed(() =>
+    this.dlg.payments().reduce((sum, p) => sum + (p.transferAmount || 0), 0),
+  );
+
+  readonly cashTotal = computed(() =>
+    this.dlg.payments().reduce((sum, p) => sum + (p.cashAmount || 0), 0),
+  );
+
+  readonly remainingAfterAbono = computed(() => {
+    const a = this.appt();
+    if (!a) return 0;
+    const tot = this.valorLocked() ? a.financials.total : milesToCop(this.totalValue());
+    const splitPaid = this.transferTotal() + this.cashTotal();
+    const paid = splitPaid > 0.009 ? splitPaid : a.financials.deposit;
+    return Math.max(Math.round((tot - paid) * 100) / 100, 0);
+  });
+
+  protected readonly copToMiles = copToMiles;
 
   readonly artistLocked = computed(() => {
     const a = this.appt();
@@ -646,12 +709,12 @@ export class AppointmentFocusDialogComponent {
       return;
     }
 
-    const tot = milesToCop(this.totalValue());
+    const tot = this.valorLocked() ? a.financials.total : milesToCop(this.totalValue());
     const dep = a.financials.deposit;
     const credit = a.financials.credit;
     const dur = this.durationSlotsCount();
 
-    const totDirty = this.totalValue() !== this.baseTotal;
+    const totDirty = !this.valorLocked() && this.totalValue() !== this.baseTotal;
     const schedDirty =
       this.scheduleEditable() &&
       (this.startSlot() !== this.baseStart ||
@@ -736,7 +799,7 @@ export class AppointmentFocusDialogComponent {
     const a = this.appt();
     if (!a || this.reprogramDisabled()) return;
     // Ya está pendiente: al volver a entrar solo se asigna fecha (y se quita el naranja).
-    if (hasPendingReschedule(a.detail)) {
+    if (isPendingRescheduleAppointment(a)) {
       this.assignRescheduleDate();
       return;
     }
