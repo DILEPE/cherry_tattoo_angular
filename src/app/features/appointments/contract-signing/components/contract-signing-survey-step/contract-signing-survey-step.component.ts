@@ -521,7 +521,13 @@ export class ContractSigningSurveyStepComponent implements OnInit {
 
   /** El valor y el diseño se muestran como preguntas normales de la encuesta. */
   displayLabel(q: SurveyQuestion): string {
-    if (this.isMoneyQuestion(q)) return '¿Cuál es el valor de tu procedimiento?';
+    if (this.isMoneyQuestion(q)) {
+      const svc = (this.serviceType() || '').toLowerCase();
+      if (svc.includes('pierc') && !svc.includes('tatu')) {
+        return '¿Cuál es el valor del servicio de perforación? (sin incluir la joya)';
+      }
+      return '¿Cuál es el valor de tu procedimiento?';
+    }
     return this.questionLabel(q);
   }
 

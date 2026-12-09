@@ -21,6 +21,7 @@ import { CustomerSnapshot, PanelStaffOption } from '../../models/booking.model';
 import { copToMiles, mapAppointment, milesToCop } from '../../models/appointment.mapper';
 import {
   canCancelAppointment,
+  canEditPiercingWorkValue,
   canManageSurveyWithoutContract,
   firmarContratoDisabled,
   firmarContratoLabel,
@@ -200,6 +201,12 @@ import { catchError, of, switchMap } from 'rxjs';
                     [disabled]="valorLocked()"
                   />
                 </label>
+                @if (piercingServiceHint()) {
+                  <p class="ap-ficha-quote-hint">
+                    En piercing este valor es el del servicio (sin la joya). Ajústalo para que el
+                    cierre del artista coincida con lo entregado.
+                  </p>
+                }
                 <div class="ap-ficha-split-mini">
                   <label class="ap-ficha-field">
                     <span class="ap-ficha-label">Valor transferencia</span>
@@ -331,7 +338,7 @@ import { catchError, of, switchMap } from 'rxjs';
         }
 
         <div class="ap-ficha-actions">
-          @if (canManageFicha()) {
+          @if (canManageFicha() || canSavePiercingValor()) {
             <app-button variant="primary" [loading]="saving()" (clicked)="saveChanges()">
               Guardar cambios
             </app-button>
@@ -448,21 +455,27 @@ export class AppointmentFocusDialogComponent {
 
   /**
    * Valor del trabajo: el vendedor lo pone al agendar. En tatuaje, después de un abono
-   * verificado queda fijo. En piercing admin/vendedor pueden ajustarlo para el cierre.
+   * verificado queda fijo. En piercing admin/vendedor pueden ajustarlo para el cierre
+   * aunque la cita ya esté firmada o finalizada (servicio vs joya).
    */
   readonly valorLocked = computed(() => {
-    if (this.montosLocked()) return true;
     const a = this.appt();
     const role = this.appStore.user()?.role ?? '';
-    if (
-      a &&
-      inferWorkKindFromAppointment(a) === 'piercing' &&
-      canManageAppointmentAmounts(role)
-    ) {
-      return false;
-    }
+    if (a && canEditPiercingWorkValue(a, role)) return false;
+    if (this.montosLocked()) return true;
     if (this.hasVerifiedPayment()) return true;
     return isSellerRole(role);
+  });
+
+  readonly piercingServiceHint = computed(() => {
+    const a = this.appt();
+    return !!a && inferWorkKindFromAppointment(a) === 'piercing';
+  });
+
+  readonly canSavePiercingValor = computed(() => {
+    const a = this.appt();
+    if (!a) return false;
+    return canEditPiercingWorkValue(a, this.appStore.user()?.role ?? '');
   });
 
   readonly quotesLocked = computed(() => this.montosLocked());
@@ -717,11 +730,13 @@ export class AppointmentFocusDialogComponent {
 
   saveChanges(): void {
     const a = this.appt();
-    if (!a || this.montosLocked()) return;
+    if (!a) return;
+    const piercingValorOnly = this.montosLocked() && this.canSavePiercingValor();
+    if (this.montosLocked() && !piercingValorOnly) return;
 
     const abonos = this.abonosSection();
-    const payDirty = abonos?.hasUnsavedPaymentEdit() ?? false;
-    const payBlocker = abonos?.paymentEditBlocker() ?? null;
+    const payDirty = piercingValorOnly ? false : (abonos?.hasUnsavedPaymentEdit() ?? false);
+    const payBlocker = piercingValorOnly ? null : (abonos?.paymentEditBlocker() ?? null);
     if (payBlocker) {
       this.toast.warn(payBlocker);
       return;
@@ -734,9 +749,11 @@ export class AppointmentFocusDialogComponent {
 
     const totDirty = !this.valorLocked() && this.totalValue() !== this.baseTotal;
     const quotesDirty =
-      this.quotedTransfer() !== this.baseQuotedTransfer ||
-      this.quotedCash() !== this.baseQuotedCash;
+      !piercingValorOnly &&
+      (this.quotedTransfer() !== this.baseQuotedTransfer ||
+        this.quotedCash() !== this.baseQuotedCash);
     const schedDirty =
+      !piercingValorOnly &&
       this.scheduleEditable() &&
       (this.startSlot() !== this.baseStart ||
         this.endSlot() !== this.baseEnd ||
@@ -762,7 +779,7 @@ export class AppointmentFocusDialogComponent {
         return;
       }
     }
-    if (totDirty && dep > tot + 0.01) {
+    if (totDirty && dep > tot + 0.01 && inferWorkKindFromAppointment(a) !== 'piercing') {
       this.toast.warn('El valor total no puede ser menor que lo ya abonado.');
       return;
     }
