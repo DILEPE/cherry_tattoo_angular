@@ -23,6 +23,7 @@ import {
   canCancelAppointment,
   canEditPiercingWorkValue,
   canManageSurveyWithoutContract,
+  sellerQuoteFieldLocked,
   firmarContratoDisabled,
   firmarContratoLabel,
   montosLockedForAppointment,
@@ -217,7 +218,7 @@ import { catchError, of, switchMap } from 'rxjs';
                       step="1"
                       [ngModel]="quotedTransfer()"
                       (ngModelChange)="quotedTransfer.set(+$event || 0)"
-                      [disabled]="quotesLocked()"
+                      [disabled]="quotedTransferLocked()"
                     />
                   </label>
                   <label class="ap-ficha-field">
@@ -229,12 +230,13 @@ import { catchError, of, switchMap } from 'rxjs';
                       step="1"
                       [ngModel]="quotedCash()"
                       (ngModelChange)="quotedCash.set(+$event || 0)"
-                      [disabled]="quotesLocked()"
+                      [disabled]="quotedCashLocked()"
                     />
                   </label>
                 </div>
                 <p class="ap-ficha-quote-hint">
-                  Cotización: no suma ni resta abonos ni el saldo.
+                  Cotización: no suma ni resta abonos ni el saldo. El vendedor no puede
+                  cambiarlos una vez guardados.
                 </p>
                 <p class="ap-ficha-restante">Quedan {{ copToMiles(remainingAfterAbono()) }}</p>
               </div>
@@ -478,7 +480,20 @@ export class AppointmentFocusDialogComponent {
     return canEditPiercingWorkValue(a, this.appStore.user()?.role ?? '');
   });
 
-  readonly quotesLocked = computed(() => this.montosLocked());
+  readonly quotedTransferLocked = computed(() => {
+    const a = this.appt();
+    if (!a || this.montosLocked()) return true;
+    return sellerQuoteFieldLocked(
+      a.financials.quotedTransfer,
+      this.appStore.user()?.role ?? '',
+    );
+  });
+
+  readonly quotedCashLocked = computed(() => {
+    const a = this.appt();
+    if (!a || this.montosLocked()) return true;
+    return sellerQuoteFieldLocked(a.financials.quotedCash, this.appStore.user()?.role ?? '');
+  });
 
   /** Descripción y observaciones se pueden editar; no se bloquean con el abono. */
   readonly canEditNotes = computed(() => this.canManageFicha());

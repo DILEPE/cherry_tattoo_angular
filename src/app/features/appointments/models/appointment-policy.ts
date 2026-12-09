@@ -1,5 +1,5 @@
 import { Appointment, AppointmentPayment } from './appointment.model';
-import { canManageAppointmentAmounts } from '../../../core/utils/panel-roles';
+import { canManageAppointmentAmounts, isSellerRole } from '../../../core/utils/panel-roles';
 import { appointmentRequiresContract, inferWorkKindFromAppointment } from './booking.mapper';
 
 export function reprogramDisabledForRow(appt: Appointment): boolean {
@@ -22,6 +22,12 @@ export function canEditPiercingWorkValue(appt: Appointment, role?: string): bool
   if (role != null && !canManageAppointmentAmounts(role)) return false;
   if (appt.status === 'cancelada') return false;
   return inferWorkKindFromAppointment(appt) === 'piercing';
+}
+
+/** El vendedor no puede cambiar transferencia/efectivo de cotización una vez los guardó. */
+export function sellerQuoteFieldLocked(quotedAmountCop: number, role?: string): boolean {
+  if (role == null || !isSellerRole(role)) return false;
+  return quotedAmountCop > 0.009;
 }
 
 export function canCancelAppointment(appt: Appointment): boolean {
