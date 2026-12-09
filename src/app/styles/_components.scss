@@ -1214,6 +1214,20 @@ body.modal-open {
   }
 }
 
+.ap-ficha-quote-hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.ap-ficha-quote-hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
 .ap-ficha-restante {
   margin: 0;
   font-size: 0.72rem;
@@ -1349,6 +1363,12 @@ body.modal-open {
   &:hover {
     background: rgba(255, 255, 255, 0.22);
   }
+}
+
+.ap-pay-remaining-hint {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+  color: #9a3412;
 }
 
 .ap-pay-toolbar {
