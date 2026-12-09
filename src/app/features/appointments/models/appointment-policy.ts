@@ -24,16 +24,6 @@ export function canEditPiercingWorkValue(appt: Appointment, role?: string): bool
   return inferWorkKindFromAppointment(appt) === 'piercing';
 }
 
-/**
- * En colocación de piercing el valor del trabajo es el del **servicio** (no la joya).
- * Admin/vendedor lo ajustan para el cierre aunque la cita ya esté firmada o finalizada.
- */
-export function canEditPiercingWorkValue(appt: Appointment, role?: string): boolean {
-  if (role != null && !canManageAppointmentAmounts(role)) return false;
-  if (appt.status === 'cancelada') return false;
-  return inferWorkKindFromAppointment(appt) === 'piercing';
-}
-
 export function canCancelAppointment(appt: Appointment): boolean {
   return appt.status !== 'cancelada' && appt.status !== 'finalizada';
 }
