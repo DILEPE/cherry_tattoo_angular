@@ -208,8 +208,9 @@ import { catchError, of, switchMap } from 'rxjs';
                       type="number"
                       min="0"
                       step="1"
-                      [ngModel]="copToMiles(transferTotal())"
-                      disabled
+                      [ngModel]="quotedTransfer()"
+                      (ngModelChange)="quotedTransfer.set(+$event || 0)"
+                      [disabled]="quotesLocked()"
                     />
                   </label>
                   <label class="ap-ficha-field">
@@ -219,11 +220,15 @@ import { catchError, of, switchMap } from 'rxjs';
                       type="number"
                       min="0"
                       step="1"
-                      [ngModel]="copToMiles(cashTotal())"
-                      disabled
+                      [ngModel]="quotedCash()"
+                      (ngModelChange)="quotedCash.set(+$event || 0)"
+                      [disabled]="quotesLocked()"
                     />
                   </label>
                 </div>
+                <p class="ap-ficha-quote-hint">
+                  Cotización: no suma ni resta abonos ni el saldo.
+                </p>
                 <p class="ap-ficha-restante">Quedan {{ copToMiles(remainingAfterAbono()) }}</p>
               </div>
             </div>
@@ -316,7 +321,10 @@ import { catchError, of, switchMap } from 'rxjs';
           }
         </section>
 
-        <app-appointment-abonos-section [montosLocked]="montosLocked()" />
+        <app-appointment-abonos-section
+          [montosLocked]="montosLocked()"
+          [remainingCop]="remainingAfterAbono()"
+        />
 
         @if (a.contractPendingArtistSignature) {
           <p class="cal-overflow-fire-pending appt-detail-fire">Firma profesional pendiente</p>
@@ -378,6 +386,8 @@ export class AppointmentFocusDialogComponent {
   readonly designText = signal('');
   readonly obsText = signal('');
   readonly totalValue = signal(0);
+  readonly quotedTransfer = signal(0);
+  readonly quotedCash = signal(0);
   readonly isPriority = signal(false);
   readonly saving = signal(false);
   readonly pendingSaving = signal(false);
@@ -387,6 +397,8 @@ export class AppointmentFocusDialogComponent {
 
   private seededForId: number | null = null;
   private baseTotal = 0;
+  private baseQuotedTransfer = 0;
+  private baseQuotedCash = 0;
   private basePriority = false;
   private baseDesign = '';
   private baseObs = '';
@@ -435,32 +447,34 @@ export class AppointmentFocusDialogComponent {
   );
 
   /**
-   * Valor: el vendedor lo pone al agendar. En la ficha solo el admin, y nadie si ya hay abono verificado.
+   * Valor del trabajo: el vendedor lo pone al agendar. En tatuaje, después de un abono
+   * verificado queda fijo. En piercing admin/vendedor pueden ajustarlo para el cierre.
    */
   readonly valorLocked = computed(() => {
     if (this.montosLocked()) return true;
+    const a = this.appt();
+    const role = this.appStore.user()?.role ?? '';
+    if (
+      a &&
+      inferWorkKindFromAppointment(a) === 'piercing' &&
+      canManageAppointmentAmounts(role)
+    ) {
+      return false;
+    }
     if (this.hasVerifiedPayment()) return true;
-    return isSellerRole(this.appStore.user()?.role ?? '');
+    return isSellerRole(role);
   });
+
+  readonly quotesLocked = computed(() => this.montosLocked());
 
   /** Descripción y observaciones se pueden editar; no se bloquean con el abono. */
   readonly canEditNotes = computed(() => this.canManageFicha());
-
-  readonly transferTotal = computed(() =>
-    this.dlg.payments().reduce((sum, p) => sum + (p.transferAmount || 0), 0),
-  );
-
-  readonly cashTotal = computed(() =>
-    this.dlg.payments().reduce((sum, p) => sum + (p.cashAmount || 0), 0),
-  );
 
   readonly remainingAfterAbono = computed(() => {
     const a = this.appt();
     if (!a) return 0;
     const tot = this.valorLocked() ? a.financials.total : milesToCop(this.totalValue());
-    const splitPaid = this.transferTotal() + this.cashTotal();
-    const paid = splitPaid > 0.009 ? splitPaid : a.financials.deposit;
-    return Math.max(Math.round((tot - paid) * 100) / 100, 0);
+    return Math.max(Math.round((tot - a.financials.deposit) * 100) / 100, 0);
   });
 
   protected readonly copToMiles = copToMiles;
@@ -626,6 +640,10 @@ export class AppointmentFocusDialogComponent {
 
     this.totalValue.set(copToMiles(a.financials.total));
     this.baseTotal = copToMiles(a.financials.total);
+    this.quotedTransfer.set(copToMiles(a.financials.quotedTransfer));
+    this.quotedCash.set(copToMiles(a.financials.quotedCash));
+    this.baseQuotedTransfer = copToMiles(a.financials.quotedTransfer);
+    this.baseQuotedCash = copToMiles(a.financials.quotedCash);
     this.isPriority.set(a.isPriority);
     this.basePriority = a.isPriority;
 
@@ -715,6 +733,9 @@ export class AppointmentFocusDialogComponent {
     const dur = this.durationSlotsCount();
 
     const totDirty = !this.valorLocked() && this.totalValue() !== this.baseTotal;
+    const quotesDirty =
+      this.quotedTransfer() !== this.baseQuotedTransfer ||
+      this.quotedCash() !== this.baseQuotedCash;
     const schedDirty =
       this.scheduleEditable() &&
       (this.startSlot() !== this.baseStart ||
@@ -724,7 +745,8 @@ export class AppointmentFocusDialogComponent {
       this.designText() !== this.baseDesign || this.obsText() !== this.baseObs;
     const artDirty = this.artistDirty();
     const prioDirty = this.isPriority() !== this.basePriority;
-    const fichaDirty = totDirty || schedDirty || textDirty || artDirty || prioDirty;
+    const fichaDirty =
+      totDirty || quotesDirty || schedDirty || textDirty || artDirty || prioDirty;
 
     if (!fichaDirty && !payDirty) {
       this.toast.info('No hay cambios que guardar.');
@@ -759,9 +781,17 @@ export class AppointmentFocusDialogComponent {
 
     const savePayment$ = abonos?.commitPaymentEdit$() ?? of(false);
 
-    const saveFinancials$ = totDirty
-      ? this.api.patchFinancials(a.id, tot, dep, pending)
-      : of(null);
+    const saveFinancials$ =
+      totDirty || quotesDirty
+        ? this.api.patchFinancials(
+            a.id,
+            tot,
+            dep,
+            pending,
+            milesToCop(this.quotedTransfer()),
+            milesToCop(this.quotedCash()),
+          )
+        : of(null);
 
     savePayment$
       .pipe(

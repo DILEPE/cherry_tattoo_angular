@@ -17,6 +17,8 @@ export interface AppointmentApiRow {
   deposit?: number | null;
   total_amount?: number | null;
   pending_balance?: number | null;
+  quoted_transfer_amount?: number | null;
+  quoted_cash_amount?: number | null;
   customer_credit?: number | null;
   status?: string | null;
   is_priority?: boolean | null;
@@ -36,6 +38,8 @@ export interface AppointmentFinancials {
   deposit: number;
   pending: number;
   credit: number;
+  quotedTransfer: number;
+  quotedCash: number;
   totalFmt: string;
   depositFmt: string;
   pendingFmt: string;

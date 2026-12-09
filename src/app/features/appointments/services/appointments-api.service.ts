@@ -104,12 +104,21 @@ export class AppointmentsApiService {
     totalAmount: number,
     deposit: number,
     pendingBalance: number,
+    quotedTransferAmount?: number,
+    quotedCashAmount?: number,
   ): Observable<unknown> {
-    return this.api.patch(`/api/appointments/${appointmentId}/financials`, {
+    const body: Record<string, number> = {
       total_amount: totalAmount,
       deposit,
       pending_balance: pendingBalance,
-    });
+    };
+    if (quotedTransferAmount != null) {
+      body['quoted_transfer_amount'] = quotedTransferAmount;
+    }
+    if (quotedCashAmount != null) {
+      body['quoted_cash_amount'] = quotedCashAmount;
+    }
+    return this.api.patch(`/api/appointments/${appointmentId}/financials`, body);
   }
 
   patchMeta(
