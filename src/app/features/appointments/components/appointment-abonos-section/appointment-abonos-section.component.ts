@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -26,7 +27,10 @@ import { mapPaymentsToReceipts } from '../../models/payment-receipt.mapper';
 import { AppStore } from '../../../../store/app.store';
 import { AppointmentPayment } from '../../models/appointment.model';
 import { apiErrorMessage } from '../../../../core/services/api.service';
-import { canEditAppointmentPayments } from '../../../../core/utils/panel-roles';
+import {
+  canEditAppointmentPayments,
+  canManageAppointmentAmounts,
+} from '../../../../core/utils/panel-roles';
 import { printPdfBlob } from '../../models/print-receipt.util';
 
 function todayIso(): string {
@@ -66,6 +70,12 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
 
       @if (expanded()) {
         @if (canAddPay()) {
+          @if (remainingMiles() > 0) {
+            <p class="ap-ficha-caption ap-pay-remaining-hint">
+              Saldo pendiente {{ remainingMiles() }}. Regístralo aquí abajo para activar el
+              contrato.
+            </p>
+          }
           <div class="ap-pay-toolbar">
             <div class="ap-pay-toolbar-grid">
               <label class="ap-pay-field">
@@ -128,6 +138,19 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
               </div>
             </div>
           </div>
+        } @else {
+          <p class="ap-ficha-caption">
+            @if (montosLocked()) {
+              Esta cita ya no admite más abonos.
+            } @else {
+              Tu perfil no puede registrar abonos. Un vendedor o administrador debe cargar el
+              saldo pendiente
+              @if (remainingMiles() > 0) {
+                ({{ remainingMiles() }})
+              }
+              para activar el contrato.
+            }
+          </p>
         }
 
         @if (dlg.paymentsLoading()) {
@@ -323,6 +346,7 @@ function paidOnTableDisplay(p: AppointmentPayment): string {
 })
 export class AppointmentAbonosSectionComponent {
   readonly montosLocked = input(false);
+  readonly remainingCop = input(0);
 
   protected readonly dlg = inject(AppointmentDialogStore);
   private readonly api = inject(AppointmentsApiService);
@@ -336,7 +360,7 @@ export class AppointmentAbonosSectionComponent {
   protected readonly todayIso = todayIso();
   protected readonly isAdmin = this.appStore.isAdmin;
 
-  /** Solo admin; además oculto si montos bloqueados o abono ya verificado. */
+  /** Solo admin puede editar un abono ya registrado (nunca si está verificado). */
   protected readonly canEditPayments = computed(() =>
     canEditAppointmentPayments(this.appStore.user()?.role ?? ''),
   );
@@ -369,11 +393,28 @@ export class AppointmentAbonosSectionComponent {
     mapPaymentsToReceipts(this.dlg.payments(), this.dlg.receipts()),
   );
 
+  readonly remainingMiles = computed(() => copToMiles(this.remainingCop()));
+
   readonly canAddPay = computed(() => {
     if (this.montosLocked()) return false;
-    if (!this.isAdmin()) return false;
-    if (this.dlg.payments().some((p) => p.isVerified)) return false;
-    return true;
+    return canManageAppointmentAmounts(this.appStore.user()?.role ?? '');
+  });
+
+  private seededPayForId: number | null = null;
+
+  private readonly _seedRemainingAbono = effect(() => {
+    const a = this.dlg.appointment();
+    const rem = this.remainingMiles();
+    if (!a) {
+      this.seededPayForId = null;
+      return;
+    }
+    if (this.seededPayForId === a.id) return;
+    this.seededPayForId = a.id;
+    if (rem <= 0) return;
+    this.newPayAmount.set(rem);
+    this.newPayTransfer.set(0);
+    this.newPayCash.set(rem);
   });
 
   receiptIdFor(paymentId: number): number | null {

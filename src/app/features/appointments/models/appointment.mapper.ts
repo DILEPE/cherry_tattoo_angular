@@ -50,6 +50,8 @@ function mapFinancials(raw: AppointmentApiRow): AppointmentFinancials {
     deposit,
     pending,
     credit,
+    quotedTransfer: Math.max(toFloat(raw.quoted_transfer_amount), 0),
+    quotedCash: Math.max(toFloat(raw.quoted_cash_amount), 0),
     totalFmt: formatCopAbono(total),
     depositFmt: formatCopAbono(deposit),
     pendingFmt: formatCopAbono(pending),
