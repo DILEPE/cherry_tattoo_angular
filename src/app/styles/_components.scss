@@ -1905,6 +1905,13 @@ body.modal-open {
   }
 }
 
+.appt-book-quote-hint {
+  margin: -0.15rem 0 0.65rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
 .appt-book-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
