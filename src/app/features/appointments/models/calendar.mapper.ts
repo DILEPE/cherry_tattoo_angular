@@ -9,7 +9,10 @@ import {
   DayKey,
 } from './calendar.model';
 import { serviceToBadgeVariant } from './appointment.mapper';
-import { isPendingRescheduleAppointment } from './booking.mapper';
+import {
+  isMovedRescheduleAppointment,
+  isPendingRescheduleAppointment,
+} from './booking.mapper';
 
 export function dayKeyFromDate(d: Date): DayKey {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -91,6 +94,7 @@ export function clientPillKind(
   const st = appt.status;
   if (st === 'cancelada') return 'cancelada';
   if (isPendingRescheduleAppointment(appt)) return 'reprogramada';
+  if (isMovedRescheduleAppointment(appt)) return 'moved';
   if (appt.isPriority) return 'priority';
   const key = clientHistoryKey(appt);
   if ((countsByClient.get(key) ?? 0) > 1) return 'returning';

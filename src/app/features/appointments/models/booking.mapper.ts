@@ -103,8 +103,9 @@ function todayStart(): number {
 }
 
 /**
- * Naranja en calendario: la dejaron pendiente (marca) o es reprogramada de un día ya pasado
- * que aún no tiene fecha nueva.
+ * Pendiente de reprogramar (naranja): marcaron "dejar pendiente" o el estado es
+ * reprogramada en un día ya pasado sin fecha nueva. El naranja aplica el mismo día
+ * en que se deja pendiente, no solo al día siguiente.
  */
 export function isPendingRescheduleAppointment(appt: {
   status: string;
@@ -112,15 +113,21 @@ export function isPendingRescheduleAppointment(appt: {
   appointmentDate: Date | null;
 }): boolean {
   if (appt.status === 'cancelada' || appt.status === 'finalizada') return false;
-  if (hasPendingReschedule(appt.detail)) {
-    const day = appointmentDayStart(appt.appointmentDate);
-    if (day == null) return true;
-    return day < todayStart();
-  }
+  if (hasPendingReschedule(appt.detail)) return true;
   if (appt.status !== 'reprogramada') return false;
   const day = appointmentDayStart(appt.appointmentDate);
   if (day == null) return true;
   return day < todayStart();
+}
+
+/** Ya le asignaron nueva fecha (estado Reprogramada y ya no está en la lista pendiente). */
+export function isMovedRescheduleAppointment(appt: {
+  status: string;
+  detail?: string | null;
+  appointmentDate: Date | null;
+}): boolean {
+  if (appt.status !== 'reprogramada') return false;
+  return !isPendingRescheduleAppointment(appt);
 }
 
 export function stripPendingRescheduleMarker(detail: string | null | undefined): string {
