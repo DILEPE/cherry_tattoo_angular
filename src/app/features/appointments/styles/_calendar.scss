@@ -287,6 +287,13 @@
   color: #ffffff !important;
 }
 
+.twg-appt.twg-cli-pill-moved,
+.cal-appt-slot.twg-cli-pill-moved {
+  border-color: #0f766e !important;
+  background: #0d9488 !important;
+  color: #ffffff !important;
+}
+
 .twg-appt.twg-cli-pill-priority,
 .cal-appt-slot.twg-cli-pill-priority {
   border-color: #be185d !important;
@@ -333,6 +340,12 @@
   background: #f59e0b !important;
   color: #ffffff !important;
   border-color: #d97706 !important;
+}
+
+.cli-pill-moved {
+  background: #0d9488 !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
 }
 
 .cli-pill-priority {
@@ -523,6 +536,11 @@
 .cita-legend-swatch.cli-pill-reprogramada {
   background: #f59e0b;
   border-color: #d97706;
+}
+
+.cita-legend-swatch.cli-pill-moved {
+  background: #0d9488;
+  border-color: #0f766e;
 }
 
 .cita-legend-swatch.cli-pill-cancelada {

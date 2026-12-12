@@ -9,7 +9,10 @@ import {
 } from './appointment.model';
 import { appointmentRowDate } from './calendar.mapper';
 import { mergeDesignObsPlain } from './appointment-detail-text.mapper';
-import { inferWorkKindFromAppointment } from './booking.mapper';
+import {
+  inferWorkKindFromAppointment,
+  isPendingRescheduleAppointment,
+} from './booking.mapper';
 import {
   BookingWorkKind,
   isPiercingServiceFilter,
@@ -313,7 +316,8 @@ export function appointmentMatchesPiercingSubtype(
 /**
  * Agenda de tatuador/perforador:
  * - citas del día en curso (agendada, etc.)
- * - reprogramadas solo si la fecha es hoy o futura (no fechas pasadas).
+ * - reprogramadas solo si la fecha es hoy o futura (no fechas pasadas)
+ * - pendientes de reprogramar se mantienen aunque el día original ya pasó.
  */
 export function filterTechnicianAgenda(items: Appointment[]): Appointment[] {
   const now = new Date();
@@ -323,6 +327,7 @@ export function filterTechnicianAgenda(items: Appointment[]): Appointment[] {
   const todayStart = new Date(y, m, day).getTime();
   return items.filter((row) => {
     if (row.status === 'cancelada' || row.status === 'finalizada') return false;
+    if (isPendingRescheduleAppointment(row)) return true;
     const d = row.appointmentDate;
     if (!d) return false;
     const rowDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -334,12 +339,14 @@ export function filterTechnicianAgenda(items: Appointment[]): Appointment[] {
 }
 
 /**
- * Agenda de vendedor: solo citas del día en curso y fechas futuras.
+ * Agenda de vendedor: citas del día en curso y fechas futuras.
+ * Las pendientes de reprogramar no se ocultan al pasar el día original.
  */
 export function filterSellerAgendaFromToday(items: Appointment[]): Appointment[] {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return items.filter((row) => {
+    if (isPendingRescheduleAppointment(row)) return true;
     const d = row.appointmentDate;
     if (!d) return false;
     const rowDay = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

@@ -860,7 +860,7 @@ export class AppointmentFocusDialogComponent {
   openReschedule(): void {
     const a = this.appt();
     if (!a || this.reprogramDisabled()) return;
-    // Ya está pendiente: al volver a entrar solo se asigna fecha (y se quita el naranja).
+    // Ya está pendiente: al volver a entrar solo se asigna fecha (pasa a tinte reprogramada).
     if (isPendingRescheduleAppointment(a)) {
       this.assignRescheduleDate();
       return;

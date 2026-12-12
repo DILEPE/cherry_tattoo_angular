@@ -3,7 +3,13 @@ import { Appointment } from './appointment.model';
 /** Clave de día (año, mes 1-12, día). */
 export type DayKey = string;
 
-export type ClientPillKind = 'new' | 'returning' | 'priority' | 'reprogramada' | 'cancelada';
+export type ClientPillKind =
+  | 'new'
+  | 'returning'
+  | 'priority'
+  | 'reprogramada'
+  | 'moved'
+  | 'cancelada';
 
 export type AppointmentsViewMode = 'calendar' | 'list';
 

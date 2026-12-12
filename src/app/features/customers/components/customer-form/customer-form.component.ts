@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Customer, CUSTOMER_BIRTH_PENDING_ISO, DocumentType } from '../../models/customer.model';
 import { customerToWritePayload } from '../../models/customer.mapper';
@@ -185,39 +186,28 @@ function isMinorByBirthIso(iso: string): boolean {
       @if (isMinor()) {
         <h4 class="cust-form-section">Tutor (menor de edad)</h4>
         <div class="cust-form-grid">
-          <app-form-field label="Nombre tutor" [control]="form.controls.guardianName">
+          <p class="cust-form-hint">
+            Datos de la cédula del papá, mamá o acudiente. No es la fecha de la TI de la menor.
+          </p>
+          <app-form-field label="Nombre tutor *" [control]="form.controls.guardianName">
             <input formControlName="guardianName" />
           </app-form-field>
-          <app-form-field label="Tipo doc. tutor" [control]="form.controls.guardianDocumentType">
+          <app-form-field label="Tipo doc. tutor *" [control]="form.controls.guardianDocumentType">
             <select formControlName="guardianDocumentType">
               @for (t of guardianDocTypes; track t) {
                 <option [value]="t">{{ t }}</option>
               }
             </select>
           </app-form-field>
-          <app-form-field label="Número doc. tutor" [control]="form.controls.guardianDocumentNumber">
+          <app-form-field label="Número doc. tutor *" [control]="form.controls.guardianDocumentNumber">
             <input formControlName="guardianDocumentNumber" />
           </app-form-field>
-          @if (readonly()) {
-            @if (form.controls.guardianDocumentIssueDate.value) {
-              <app-form-field
-                label="Expedición tutor"
-                [control]="form.controls.guardianDocumentIssueDate"
-              >
-                <input type="date" formControlName="guardianDocumentIssueDate" />
-              </app-form-field>
-            }
-          } @else {
-            <label class="cust-form-check">
-              <input type="checkbox" formControlName="hasGuardianIssue" />
-              Fecha expedición documento tutor
-            </label>
-            @if (form.controls.hasGuardianIssue.value) {
-              <app-form-field label="Expedición tutor *" [control]="form.controls.guardianDocumentIssueDate">
-                <input type="date" formControlName="guardianDocumentIssueDate" />
-              </app-form-field>
-            }
-          }
+          <app-form-field
+            label="Expedición cédula del tutor *"
+            [control]="form.controls.guardianDocumentIssueDate"
+          >
+            <input type="date" formControlName="guardianDocumentIssueDate" />
+          </app-form-field>
         </div>
       }
       }
@@ -270,7 +260,6 @@ export class CustomerFormComponent {
     guardianName: [''],
     guardianDocumentType: ['CC' as DocumentType],
     guardianDocumentNumber: [''],
-    hasGuardianIssue: [false],
     guardianDocumentIssueDate: [''],
   });
 
@@ -280,6 +269,29 @@ export class CustomerFormComponent {
 
   isMinor(): boolean {
     return isMinorByBirthIso(this.form.controls.birthDate.value);
+  }
+
+  private syncGuardianValidators(): void {
+    const minor = this.isMinor();
+    const name = this.form.controls.guardianName;
+    const number = this.form.controls.guardianDocumentNumber;
+    const type = this.form.controls.guardianDocumentType;
+    const issue = this.form.controls.guardianDocumentIssueDate;
+    if (minor) {
+      name.setValidators([trimRequiredValidator()]);
+      number.setValidators([documentNumberValidator()]);
+      type.setValidators([Validators.required]);
+      issue.setValidators([Validators.required, birthDateInRangeValidator()]);
+    } else {
+      name.clearValidators();
+      number.clearValidators();
+      type.clearValidators();
+      issue.clearValidators();
+    }
+    name.updateValueAndValidity({ emitEvent: false });
+    number.updateValueAndValidity({ emitEvent: false });
+    type.updateValueAndValidity({ emitEvent: false });
+    issue.updateValueAndValidity({ emitEvent: false });
   }
 
   private readonly _issueValidators = effect(() => {
@@ -293,16 +305,11 @@ export class CustomerFormComponent {
     issueCtrl.updateValueAndValidity({ emitEvent: false });
   });
 
-  private readonly _guardianIssueValidators = effect(() => {
-    const has = this.form.controls.hasGuardianIssue.value;
-    const ctrl = this.form.controls.guardianDocumentIssueDate;
-    if (has && this.isMinor()) {
-      ctrl.setValidators([Validators.required, birthDateInRangeValidator()]);
-    } else {
-      ctrl.clearValidators();
-    }
-    ctrl.updateValueAndValidity({ emitEvent: false });
-  });
+  private readonly _guardianRequired = this.form.controls.birthDate.valueChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => {
+      this.syncGuardianValidators();
+    });
 
   private readonly _readonlyMode = effect(() => {
     this.readonly();
@@ -338,9 +345,9 @@ export class CustomerFormComponent {
         guardianName: '',
         guardianDocumentType: 'CC',
         guardianDocumentNumber: '',
-        hasGuardianIssue: false,
         guardianDocumentIssueDate: '',
       });
+      this.syncGuardianValidators();
       return;
     }
     this.form.patchValue({
@@ -362,9 +369,9 @@ export class CustomerFormComponent {
       guardianName: c.guardianName ?? '',
       guardianDocumentType: c.guardianDocumentType ?? 'CC',
       guardianDocumentNumber: c.guardianDocumentNumber ?? '',
-      hasGuardianIssue: !!c.guardianDocumentIssueDate,
       guardianDocumentIssueDate: c.guardianDocumentIssueDate ?? '',
     });
+    this.syncGuardianValidators();
     if (this.readonly()) {
       this.form.disable({ emitEvent: false });
     }
@@ -387,10 +394,7 @@ export class CustomerFormComponent {
       name: String(v.guardianName ?? '').trim(),
       documentType: (v.guardianDocumentType as DocumentType) || 'CC',
       documentNumber: String(v.guardianDocumentNumber ?? '').trim(),
-      documentIssueDate:
-        v.hasGuardianIssue && v.guardianDocumentIssueDate
-          ? String(v.guardianDocumentIssueDate)
-          : '',
+      documentIssueDate: String(v.guardianDocumentIssueDate ?? '').trim(),
     };
   }
 
@@ -421,7 +425,10 @@ export class CustomerFormComponent {
       hasDocumentIssue: v.hasDocumentIssue,
       documentIssueDate: v.documentIssueDate,
       isMinor: minor,
+      guardianName: minor ? v.guardianName : '',
       guardianDocumentType: minor ? v.guardianDocumentType : null,
+      guardianDocumentNumber: minor ? v.guardianDocumentNumber : '',
+      guardianDocumentIssueDate: minor ? v.guardianDocumentIssueDate : '',
       socialMedia: v.socialMedia,
       emergencyContactPhone: v.emergencyContactPhone,
     });
@@ -457,10 +464,7 @@ export class CustomerFormComponent {
       guardianName: minor ? v.guardianName.trim() || null : null,
       guardianDocumentType: minor ? v.guardianDocumentType : null,
       guardianDocumentNumber: minor ? v.guardianDocumentNumber.trim() || null : null,
-      guardianDocumentIssueDate:
-        minor && v.hasGuardianIssue && v.guardianDocumentIssueDate
-          ? v.guardianDocumentIssueDate
-          : null,
+      guardianDocumentIssueDate: minor ? v.guardianDocumentIssueDate || null : null,
       createdAt: this.initial()?.createdAt ?? null,
       updatedAt: this.initial()?.updatedAt ?? null,
     };
