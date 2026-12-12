@@ -8,7 +8,10 @@ export interface CustomerFormValues {
   hasDocumentIssue: boolean;
   documentIssueDate: string;
   isMinor: boolean;
+  guardianName?: string;
   guardianDocumentType: DocumentType | null;
+  guardianDocumentNumber?: string;
+  guardianDocumentIssueDate?: string;
   socialMedia: string;
   emergencyContactPhone: string;
 }
@@ -72,8 +75,25 @@ export function validateCustomerBusinessRules(v: CustomerFormValues): string | n
     }
   }
 
-  if (minor && v.guardianDocumentType === 'TI') {
-    return 'El documento del tutor no puede ser TI.';
+  if (minor) {
+    if (!(v.guardianName ?? '').trim()) {
+      return 'Indica el nombre del tutor (papá, mamá o acudiente).';
+    }
+    if (!(v.guardianDocumentNumber ?? '').trim()) {
+      return 'Indica el número de documento del tutor.';
+    }
+    if (v.guardianDocumentType === 'TI') {
+      return 'El documento del tutor no puede ser TI.';
+    }
+    const gIssue = parseIsoDate(v.guardianDocumentIssueDate ?? '');
+    if (!gIssue) {
+      return 'Indica la fecha de expedición de la cédula del tutor, no la de la menor.';
+    }
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    if (gIssue > today) {
+      return 'La fecha de expedición del documento del tutor no puede ser futura.';
+    }
   }
 
   const sm = (v.socialMedia ?? '').trim();
