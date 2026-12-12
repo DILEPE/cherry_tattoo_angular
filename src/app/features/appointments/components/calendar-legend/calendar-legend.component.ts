@@ -5,6 +5,7 @@ const LEGEND_ITEMS: ReadonlyArray<{ kind: string; label: string }> = [
   { kind: 'cli-pill-new', label: 'Activa cliente nuevo' },
   { kind: 'cli-pill-priority', label: 'Con prioridad' },
   { kind: 'cli-pill-reprogramada', label: 'Pendiente de reprogramar' },
+  { kind: 'cli-pill-moved', label: 'Reprogramada' },
   { kind: 'cli-pill-cancelada', label: 'Cancelada' },
 ];
 
