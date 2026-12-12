@@ -118,10 +118,36 @@ export class ApiService {
   }
 }
 
+const API_ERROR_ES: ReadonlyArray<readonly [RegExp, string]> = [
+  [
+    /Must enter guardian_document_issue_date/i,
+    'Falta la fecha de expedición de la cédula del tutor (papá, mamá o acudiente), no la de la menor.',
+  ],
+  [
+    /guardian_document_issue_date must be at least 18 years/i,
+    'La fecha de expedición debe ser la de la cédula del tutor. Si la cédula es reciente, vuelve a intentar tras actualizar el sistema.',
+  ],
+  [
+    /guardian_document_issue_date must be within the last 100 years/i,
+    'La fecha de expedición del documento del tutor no puede ser futura ni de hace más de 100 años.',
+  ],
+  [
+    /guardian_document_type cannot be TI/i,
+    'El documento del tutor no puede ser TI.',
+  ],
+];
+
+function localizeApiError(message: string): string {
+  for (const [re, es] of API_ERROR_ES) {
+    if (re.test(message)) return es;
+  }
+  return message;
+}
+
 /** Extrae mensaje legible de errores del ApiService. */
 export function apiErrorMessage(err: unknown): string {
   if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as { message: string }).message);
+    return localizeApiError(String((err as { message: string }).message));
   }
   return 'Error inesperado';
 }
